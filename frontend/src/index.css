@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-noc-950 font-sans text-sm leading-relaxed text-slate-300 antialiased; }
+  h1, h2, h3 { @apply tracking-tight; }
+  ::selection { background: rgb(74 134 189 / .35); }
+}
+
+@layer components {
+  /* Controles */
+  .input { @apply w-full rounded-md border border-noc-700 bg-noc-950/60 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 transition focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/60; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md bg-brand-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-brand-500 disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-md border border-noc-700 px-3 py-2 text-sm text-slate-300 transition hover:border-noc-600 hover:bg-noc-800 hover:text-white disabled:opacity-50; }
+  .label { @apply mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-500; }
+
+  /* Superficies: una sola capa, borde de 1px apenas visible */
+  .card { @apply rounded-lg border border-noc-700/70 bg-noc-900; }
+  .modal { @apply rounded-xl border border-noc-700 bg-noc-900 shadow-2xl shadow-black/50; }
+  .overlay { @apply bg-noc-950/80 backdrop-blur-sm; }
+
+  /* Jerarquía tipográfica */
+  .page-title { @apply flex items-center gap-2.5 text-xl font-semibold text-slate-50; }
+  .page-sub { @apply mt-1 text-sm text-slate-500; }
+  .eyebrow { @apply text-[11px] font-medium uppercase tracking-wider text-slate-500; }
+  .kpi { @apply text-3xl font-semibold tabular-nums tracking-tight text-slate-50; }
+
+  /* Badges: pequeños, fondo al 10 %, borde fino. El color vive solo aquí. */
+  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium; }
+  .badge-success { @apply border-emerald-400/20 bg-emerald-400/10 text-emerald-300; }
+  .badge-warn { @apply border-amber-400/20 bg-amber-400/10 text-amber-300; }
+  .badge-danger { @apply border-rose-400/20 bg-rose-400/10 text-rose-300; }
+  .badge-info { @apply border-sky-400/20 bg-sky-400/10 text-sky-300; }
+  .badge-neutral { @apply border-slate-400/20 bg-slate-400/10 text-slate-300; }
+
+  /* Alertas */
+  .alert-error { @apply rounded-md border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-sm text-rose-300; }
+  .alert-ok { @apply rounded-md border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300; }
+  .alert-info { @apply rounded-md border border-brand-400/20 bg-brand-400/10 px-3 py-2 text-sm text-brand-300; }
+
+  /* Pills de filtro */
+  .pill { @apply rounded-full border border-noc-700 px-3 py-1 text-xs font-medium text-slate-400 transition hover:border-noc-600 hover:text-slate-100; }
+  .pill-on { @apply !border-brand-500/50 bg-brand-500/10 !text-brand-300; }
+}
+
+/* Hojas paginadas con paged.js (informes con formato propio) */
+.preview-wrap { overflow-x: auto; }
+.preview-wrap .pagedjs_page { background: #fff; color: #1f2937; box-shadow: 0 4px 22px rgba(0, 0, 0, .5); margin: 0 auto 18px; }
+@media print { .preview-wrap .pagedjs_page { box-shadow: none; margin: 0; } .preview-wrap { overflow: visible; } }
+
+/* Tablas del informe (vista previa y PDF) */
+.report table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.report th { background: #e8f2fa; color: #0f4f86; text-align: left; }
+.report th, .report td { border: 1px solid #cbd5e1; padding: 5px 8px; vertical-align: top; }
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  .report { box-shadow: none !important; max-width: none !important; padding: 0 !important; border-radius: 0 !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,0 +1,36 @@
+# ---------- Secretos y datos sensibles (NUNCA subir) ----------
+.env
+.env.*
+!.env.example
+# backend/data: fernet.key (clave de cifrado del Vault) y noc.db
+backend/data/
+# backend/uploads: planillas de parafiscales (datos personales)
+backend/uploads/
+*.key
+*.pem
+
+# ---------- Python ----------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Node / React ----------
+node_modules/
+frontend/dist/
+*.log
+npm-debug.log*
+.vite/
+
+# ---------- Editor / sistema ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Claude Code (config local) ----------
+.claude/settings.local.json
