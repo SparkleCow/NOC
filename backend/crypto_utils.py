@@ -34,4 +34,6 @@ def decrypt_password(token: str) -> str:
 
 def verify_master_password(candidate: str) -> bool:
     # Comparación en tiempo constante
+    if not settings.master_password:
+        return False
     return hmac.compare_digest(candidate.encode(), settings.master_password.encode())

@@ -28,7 +28,7 @@ cd /c/Users/Administrador/Documents/NOC/frontend
 npm install && npm run dev          # http://localhost:5173
 ```
 
-Contraseña del NOC para revelar credenciales (pruebas): `simon9375` (`NOC_MASTER_PASSWORD` en `backend/.env`).
+La contraseña del NOC para revelar credenciales se define en `NOC_MASTER_PASSWORD` (`backend/.env`, obligatoria). El operador del login se crea al arrancar desde `NOC_ADMIN_EMAIL` / `NOC_ADMIN_PASSWORD`.
 
 ## Bitácora por turnos
 - Un turno = fecha + Mañana/Tarde/Noche, con 5 secciones: novedades, pendientes, seguimientos, visitas y observaciones.

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+import auth
 import cases_router
 import dashboard
 import imagenes
@@ -27,10 +28,19 @@ from schemas import (
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Panamproject NOC · Vault", version="1.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+_docs = settings.docs_enabled
+app = FastAPI(title="Panamproject NOC · Vault", version="1.0.0",
+              docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
+# Orden: el último añadido se ejecuta primero → CORS responde preflights antes del chequeo CSRF
+app.middleware("http")(auth.security_headers_middleware)
+app.middleware("http")(auth.csrf_middleware)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["Content-Type", "X-Requested-With"])
 
-router = APIRouter(prefix="/api/v1/vault", tags=["Vault"])
+auth.ensure_admin()
+
+router = APIRouter(prefix="/api/v1/vault", tags=["Vault"], dependencies=[Depends(auth.require_user)])
 
 # Anti fuerza bruta: 5 fallos / 5 min por IP (en memoria, 1 worker)
 MAX_FAILS, WINDOW = 5, 300
@@ -117,14 +127,12 @@ def reveal(req: RevealRequest, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(500, str(e))
 
 
-app.include_router(router)
-app.include_router(turnos.router)
-app.include_router(informes.router)
-app.include_router(imagenes.router)
-app.include_router(dashboard.router)
-app.include_router(wiki.router)
-app.include_router(parafiscales_router.router)
-app.include_router(cases_router.router)
+app.include_router(auth.router)  # login/logout/me: único router público (además de /api/health)
+app.include_router(router)  # Vault (ya trae require_user)
+_protegido = [Depends(auth.require_user)]
+for _r in (turnos.router, informes.router, imagenes.router, dashboard.router, wiki.router,
+           parafiscales_router.router, cases_router.router):
+    app.include_router(_r, dependencies=_protegido)
 
 
 @app.get("/api/health")

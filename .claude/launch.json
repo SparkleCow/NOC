@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "backend",
-      "runtimeExecutable": "C:\\Users\\Administrador\\Documents\\NOC\\backend\\.venv\\Scripts\\python.exe",
+      "runtimeExecutable": "C:\\Users\\Panamproject\\Documents\\NOC\\backend\\.venv\\Scripts\\python.exe",
       "runtimeArgs": ["-m", "uvicorn", "main:app", "--reload", "--port", "8000", "--app-dir", "backend"],
       "port": 8000
     },
