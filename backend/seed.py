@@ -5,7 +5,7 @@ from pathlib import Path
 from crypto_utils import encrypt_password
 from database import Base, SessionLocal, engine
 from informes_service import construir_contenido
-from models import Credential, Imagen, Informe, Parafiscal, SupportCase, Turno, TurnoItem, WikiArticle
+from models import Credential, Imagen, Informe, Parafiscal, SupportCase, Tecnico, Turno, TurnoItem, WikiArticle
 from schemas_coomeva import CoomevaDatos
 from turnos import ORDEN_SECCION, items_heredados
 from parafiscales_router import UPLOAD_DIR
@@ -271,7 +271,10 @@ end""",
             (UPLOAD_DIR / interno).write_bytes(pdf_demo(["PLANILLA DE APORTES - PARAFISCALES / ARL (EJEMPLO)",
                                                         f"Tecnico: {nombre}", f"Cedula: {cedula}", f"Periodo: {periodo}",
                                                         "Documento de prueba generado por seed.py"]))
-            db.add(Parafiscal(tecnico_name=nombre, cedula=cedula, periodo=periodo,
+            tec = Tecnico(nombre=nombre, cedula=cedula)
+            db.add(tec)
+            db.flush()
+            db.add(Parafiscal(tecnico_id=tec.id, periodo=periodo,
                               filename=f"Planilla_{nombre.split()[0]}_{periodo}.pdf", file_path=interno))
         db.commit()
         print("Parafiscales de ejemplo creados")

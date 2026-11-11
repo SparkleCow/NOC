@@ -37,7 +37,7 @@ Config en `backend/.env` (plantilla: `backend/.env.example`, variables con prefi
 | Informes `/informes` | `informes.py`, `informes_service.py`, `imagenes.py`, `schemas_coomeva.py` | `Informes.jsx`, `InformePreview.jsx`, `components/informes/*` |
 | Vault `/vault` | `main.py`, `crypto_utils.py` | `Vault.jsx`, `RevealModal.jsx` |
 | Wiki `/wiki` | `wiki.py`, `schemas_wiki.py` | `WikiNOC.jsx` |
-| Parafiscales `/parafiscales` | `parafiscales_router.py` | `Parafiscales.jsx`, `UploadParafiscalModal.jsx` |
+| Parafiscales `/parafiscales` | `parafiscales_router.py` (carpetas `/tecnicos`, planillas por mes) | `Parafiscales.jsx` |
 | Casos `/casos` | `cases_router.py` (`/cases`) | `CasosSeguimiento.jsx`, `CaseCard.jsx`, `CaseModal.jsx`, `caseUtils.js` |
 
 - Modelos en `backend/models.py`, esquemas pydantic en `schemas.py` (+ `schemas_wiki.py`, `schemas_coomeva.py`). Cliente HTTP del frontend: `frontend/src/api.js`. Rutas: `frontend/src/App.jsx`; menú: `Sidebar.jsx`.
@@ -78,4 +78,6 @@ Instalados vía winget: Docker Desktop, Git, VS Code, Node 26 LTS, JDK 25, Intel
 ## Estado actual
 - 2026-11-11: contexto del proyecto documentado por primera vez en este PC. Árbol limpio, único commit `feat: creating project`; entorno local sin `.venv`, `node_modules` ni `backend/.env` todavía (hay que ejecutar los pasos de "Comandos").
 - 2026-11-11: login con JWT terminado y probado (CSRF, revocación por `token_version`, bloqueo por IP/correo, cambio de contraseña, cabeceras). `NOC_MASTER_PASSWORD` ya no tiene default en código: va en `backend/.env`. Usuario único: `noc@panamproject.com`.
+- 2026-11-11: base de datos dejada vacía a propósito (solo el usuario y 1 credencial mock en el Vault); el usuario carga los datos reales. No ejecutar `seed.py` sin pedirlo.
+- 2026-11-11: Bitácora sin campo "empresa" en la UI (texto en una línea libre; la columna sigue en BD por compatibilidad) y textos que crecen con el contenido, secciones a ancho completo. Casos: quitado el punto de color del fabricante. Parafiscales: carpetas por técnico (`Tecnico` 1–N `Parafiscal`, una planilla por mes; subir el mismo mes reemplaza el PDF). La tabla `parafiscales` se recreó (estaba vacía).
 - Siguiente: _(el usuario indicará en qué parte de la app se trabaja)_.

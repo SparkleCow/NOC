@@ -3,9 +3,6 @@ export const STATUSES = ['Abierto', 'Pendiente Información', 'En Diagnóstico',
 export const PRIORITIES = ['Alta', 'Media', 'Baja']
 export const esCerrado = (s) => s === 'Cerrado' || s === 'Resuelto'
 
-// El fabricante es neutro; su identidad vive solo en el punto de color.
-export const VENDOR_DOT = { HPE: 'bg-emerald-400', Starlink: 'bg-sky-300', Meraki: 'bg-lime-300', Otro: 'bg-slate-400' }
-
 // Estado -> tono semántico (clases .badge-* de index.css)
 export const STATUS_TONE = {
   Abierto: 'success',

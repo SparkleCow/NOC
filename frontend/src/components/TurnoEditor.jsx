@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ClipboardCopy, Info, Plus, Save, Trash2 } from 'lucide-react'
 import api, { errMsg } from '../api'
 import { SECCIONES, TIPOS, copiarTexto, fmtFecha, formatWhatsApp, tipoActual, todayISO } from './turnoUtils'
@@ -62,8 +62,8 @@ export default function TurnoEditor({ initial, onClose, onSaved }) {
   const touch = (fn) => (...a) => { setSaved(false); fn(...a) }
   const update = touch((k, patch) => setItems((xs) => xs.map((i) => (i._k === k ? { ...i, ...patch } : i))))
   const remove = touch((k) => setItems((xs) => xs.filter((i) => i._k !== k)))
-  const add = touch((seccion, texto, empresa) =>
-    setItems((xs) => [...xs, withKey({ seccion, texto, empresa, completado: false, heredado: false })]))
+  const add = touch((seccion, texto) =>
+    setItems((xs) => [...xs, withKey({ seccion, texto, empresa: '', completado: false, heredado: false })]))
 
   return (
     <section className="space-y-5">
@@ -102,56 +102,68 @@ export default function TurnoEditor({ initial, onClose, onSaved }) {
         {saved && <p className="mt-3 flex items-center gap-2 alert-ok"><Check size={16} /> Turno guardado. Ya puedes copiar el resumen para WhatsApp.</p>}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         {SECCIONES.map((s, n) => (
-          <Seccion key={s.key} def={s} num={n + 1} items={items} update={update} remove={remove} add={add}
-            className={s.key === 'novedad' ? 'lg:col-span-2' : ''} />
+          <Seccion key={s.key} def={s} num={n + 1} items={items} update={update} remove={remove} add={add} />
         ))}
       </div>
     </section>
   )
 }
 
-function Seccion({ def, num, items, update, remove, add, className }) {
+/** Textarea que crece con el contenido: el texto se lee completo, sin barras ni cortes. */
+function AutoTextarea({ value, minRows = 2, className = '', ...props }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [value])
+  return <textarea ref={ref} rows={minRows} value={value} className={`input resize-none overflow-hidden leading-relaxed ${className}`} {...props} />
+}
+
+function Seccion({ def, num, items, update, remove, add }) {
   const [texto, setTexto] = useState('')
-  const [empresa, setEmpresa] = useState('')
   const mine = items.filter((i) => i.seccion === def.key)
 
   const agregar = () => {
     if (!texto.trim()) return
-    add(def.key, texto.trim(), empresa.trim()); setTexto('')
+    add(def.key, texto.trim()); setTexto('')
   }
 
   return (
-    <div className={`card p-4 ${className}`}>
+    <div className="card p-4">
       <div className="mb-3">
         <h2 className="font-semibold text-white"><span className="mr-2 text-brand-400">{num}</span>{def.title}
           <span className="ml-2 rounded-full bg-noc-700 px-2 py-0.5 text-xs text-slate-300">{mine.length}</span></h2>
         <p className="text-xs text-slate-500">{def.hint}</p>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {mine.map((i) => (
           <li key={i._k} className="flex items-start gap-2">
             {def.check && (
-              <input type="checkbox" className="mt-2.5 h-4 w-4 shrink-0 accent-brand-500" checked={i.completado}
+              <input type="checkbox" className="mt-3 h-4 w-4 shrink-0 accent-brand-500" checked={i.completado}
                 title="Marcar como completado (no se heredará)" onChange={(e) => update(i._k, { completado: e.target.checked })} />
             )}
-            <input className="input w-28 shrink-0 px-2 py-1.5 text-xs" placeholder="Empresa" value={i.empresa} onChange={(e) => update(i._k, { empresa: e.target.value })} />
-            <textarea rows={1} className={`input min-h-[2.1rem] flex-1 resize-y py-1.5 ${i.completado ? 'text-slate-500 line-through' : ''}`}
-              value={i.texto} onChange={(e) => update(i._k, { texto: e.target.value })} />
-            {i.heredado && <span title="Importado del turno anterior" className="mt-2 shrink-0 text-[10px] uppercase text-brand-300">↩ heredado</span>}
-            <button title="Quitar" className="mt-2 shrink-0 text-slate-500 hover:text-rose-400" onClick={() => remove(i._k)}><Trash2 size={15} /></button>
+            <div className="min-w-0 flex-1">
+              <AutoTextarea className={`text-sm ${i.completado ? 'text-slate-500 line-through' : ''}`}
+                value={i.empresa ? `${i.empresa}: ${i.texto}` : i.texto}
+                onChange={(e) => update(i._k, { texto: e.target.value, empresa: '' })} />
+              {i.heredado && <span title="Importado del turno anterior" className="mt-1 inline-block text-[10px] uppercase text-brand-300">↩ heredado del turno anterior</span>}
+            </div>
+            <button title="Quitar" aria-label="Quitar ítem" className="mt-2.5 shrink-0 text-slate-500 hover:text-rose-400" onClick={() => remove(i._k)}><Trash2 size={16} /></button>
           </li>
         ))}
         {!mine.length && <li className="text-sm text-slate-600">Sin ítems</li>}
       </ul>
 
-      <div className="mt-3 flex gap-2 border-t border-noc-700 pt-3">
-        <input className="input w-28 shrink-0 px-2 py-1.5 text-xs" placeholder="Empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} />
-        <input className="input py-1.5" placeholder={`+ Agregar ${def.title.toLowerCase()}…`} value={texto}
-          onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), agregar())} />
-        <button className="btn shrink-0 py-1.5" onClick={agregar} disabled={!texto.trim()}><Plus size={15} /> Agregar</button>
+      <div className="mt-3 flex items-start gap-2 border-t border-noc-700 pt-3">
+        <AutoTextarea className="text-sm" placeholder={`+ Agregar ${def.title.toLowerCase()}… (Enter para agregar, Shift+Enter nueva línea)`} value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); agregar() } }} />
+        <button className="btn mt-0.5 shrink-0" onClick={agregar} disabled={!texto.trim()}><Plus size={15} /> Agregar</button>
       </div>
     </div>
   )

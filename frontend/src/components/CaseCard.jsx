@@ -1,14 +1,12 @@
 import { CheckCircle2, Pencil, Trash2, User } from 'lucide-react'
 import { Badge } from './ui'
-import { PRIORITY_TONE, STATUS_TONE, VENDOR_DOT, esCerrado, fechaCorta } from './caseUtils'
+import { PRIORITY_TONE, STATUS_TONE, esCerrado, fechaCorta } from './caseUtils'
 
 export default function CaseCard({ c, onEdit, onClose, onDelete }) {
   return (
     <article className={`card flex flex-col p-5 transition hover:border-noc-600 ${esCerrado(c.status) ? 'opacity-60 hover:opacity-100' : ''}`}>
       <header className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-          <span className={`h-2 w-2 rounded-full ${VENDOR_DOT[c.vendor]}`} />{c.vendor}
-        </span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">{c.vendor}</span>
         <Badge tone={STATUS_TONE[c.status]}>{c.status}</Badge>
       </header>
 

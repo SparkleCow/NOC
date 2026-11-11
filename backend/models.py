@@ -126,18 +126,36 @@ class WikiArticle(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
-class Parafiscal(Base):
-    """Planilla de parafiscales / ARL de un técnico (PDF guardado en backend/uploads/parafiscales/)."""
+class Tecnico(Base):
+    """Carpeta de parafiscales de un técnico (Juan, Oscar…)."""
 
-    __tablename__ = "parafiscales"
+    __tablename__ = "tecnicos"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    tecnico_name: Mapped[str] = mapped_column(String(160), index=True)
-    cedula: Mapped[str] = mapped_column(String(30), index=True)
+    nombre: Mapped[str] = mapped_column(String(160), index=True)
+    cedula: Mapped[str] = mapped_column(String(30), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    planillas: Mapped[list["Parafiscal"]] = relationship(back_populates="tecnico", cascade="all, delete-orphan")
+
+
+class Parafiscal(Base):
+    """Planilla de parafiscales / ARL de un técnico para un mes (PDF en backend/uploads/parafiscales/).
+
+    Una por técnico y periodo: subir otra para el mismo mes la reemplaza.
+    """
+
+    __tablename__ = "parafiscales"
+    __table_args__ = (UniqueConstraint("tecnico_id", "periodo", name="uq_parafiscal_tecnico_periodo"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tecnico_id: Mapped[int] = mapped_column(ForeignKey("tecnicos.id", ondelete="CASCADE"), index=True)
     periodo: Mapped[str] = mapped_column(String(7), index=True)  # YYYY-MM
     filename: Mapped[str] = mapped_column(String(255))  # nombre original, solo para mostrar/descargar
     file_path: Mapped[str] = mapped_column(String(300))  # nombre interno en disco (uuid.pdf)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    tecnico: Mapped[Tecnico] = relationship(back_populates="planillas")
 
 
 class SupportCase(Base):
