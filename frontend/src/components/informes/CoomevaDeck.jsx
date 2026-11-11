@@ -2,28 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildDeck } from './coomevaData'
 import { COOMEVA_CSS, COOMEVA_PAGE_RULE } from './coomevaCss'
 
+import {
+  CONCLUSIONES, FRAME, LOGO, MARCO_CONCLUSIONES, PROCESO, TITULO_L, TITULO_T, TITULO_W,
+  anchosInventario, disponer, disponerActa, imgUrl, medirImagenes,
+} from './coomevaLayout'
+
 const pt = (v) => `${v}pt`
 const box = (l, t, w, h) => ({ left: pt(l), top: pt(t), width: pt(w), height: pt(h) })
-const FRAME = { l: 38.6, t: 98.3, w: 658.5, h: 400.5 }
-const imgUrl = (id) => `/api/v1/imagenes/${id}`
-
-/** Dispone las fotos en una fila centrada dentro del marco, conservando su proporción (como en el original). */
-function disponer(imagenes, sizes, hayBanner) {
-  const hayCap = imagenes.some((i) => (i.caption || '').trim())
-  const top = hayBanner ? 160 : 112
-  const bottom = 484 - (hayCap ? 24 : 0)
-  const maxH = bottom - top
-  const GAP = 12, AREA_W = 614
-  const ratios = imagenes.map((im) => { const s = sizes[im.id]; return s ? s.w / s.h : 4 / 3 })
-  const suma = ratios.reduce((a, b) => a + b, 0)
-  let H = Math.min(300, maxH)
-  if (suma * H + GAP * (imagenes.length - 1) > AREA_W) H = (AREA_W - GAP * (imagenes.length - 1)) / suma
-  const widths = ratios.map((r) => r * H)
-  const total = widths.reduce((a, b) => a + b, 0) + GAP * (imagenes.length - 1)
-  let x = FRAME.l + FRAME.w / 2 - total / 2
-  const y = top + (maxH - H) / 2
-  return imagenes.map((im, i) => { const r = { im, l: x, t: y, w: widths[i], h: H }; x += widths[i] + GAP; return r })
-}
 
 function Slide({ s, sizes, numeracion }) {
   const base = 'coo-slide'
@@ -44,21 +29,16 @@ function Slide({ s, sizes, numeracion }) {
     )
   }
 
-  const marco = s.type === 'conclusiones' ? { l: 31, t: 90, w: 659, h: 409 } : FRAME
-  const titulos = {
-    proceso: { l: 34.2, t: 38 }, inventario: { l: 20.2, t: 18 }, evidencia: { l: 36.6, t: 20 }, acta: { l: 46.4, t: 18 }, conclusiones: { l: 46.4, t: 18 },
-  }[s.type]
+  const marco = s.type === 'conclusiones' ? MARCO_CONCLUSIONES : FRAME
 
   let cuerpo = null
   if (s.type === 'proceso') {
-    cuerpo = <ul className="coo-bullets coo-proceso" style={{ left: pt(50), top: pt(102.8), width: pt(600) }}>{s.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
+    cuerpo = <ul className="coo-bullets coo-proceso" style={{ left: pt(PROCESO.l), top: pt(PROCESO.t), width: pt(PROCESO.w) }}>{s.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
   } else if (s.type === 'inventario') {
-    const extra = s.cols.length - 5
-    const W = Math.min(640, 558 + 40 * Math.max(0, extra))
-    const suma = s.cols.reduce((a, c) => a + c.w, 0)
+    const inv = anchosInventario(s.cols)
     cuerpo = (
-      <table className="coo-table" style={{ left: pt((720 - W) / 2), top: pt(100), width: pt(W) }}>
-        <colgroup>{s.cols.map((c) => <col key={c.k} style={{ width: pt((c.w / suma) * W) }} />)}</colgroup>
+      <table className="coo-table" style={{ left: pt(inv.l), top: pt(inv.t), width: pt(inv.W) }}>
+        <colgroup>{s.cols.map((c, i) => <col key={c.k} style={{ width: pt(inv.cols[i]) }} />)}</colgroup>
         <thead><tr>{s.cols.map((c) => <th key={c.k}>{c.h}</th>)}</tr></thead>
         <tbody>{s.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
       </table>
@@ -78,29 +58,26 @@ function Slide({ s, sizes, numeracion }) {
       </>
     )
   } else if (s.type === 'acta') {
-    const sz = sizes[s.imagen.id]
-    const r = sz ? sz.w / sz.h : 4 / 3
-    const aw = FRAME.w - 4, ah = FRAME.h - 4
-    const w = Math.min(aw, ah * r), h = w / r
+    const a = disponerActa(s.imagen, sizes)
     cuerpo = (
       <>
-        <div className="coo-frame" style={box(39, 98, 659, 401)} />
-        <img className="coo-img" src={imgUrl(s.imagen.id)} alt="" style={box(39 + (659 - w) / 2, 98 + (401 - h) / 2, w, h)} />
+        <div className="coo-frame" style={box(a.marco.l, a.marco.t, a.marco.w, a.marco.h)} />
+        <img className="coo-img" src={imgUrl(s.imagen.id)} alt="" style={box(a.l, a.t, a.w, a.h)} />
       </>
     )
   } else if (s.type === 'conclusiones') {
     cuerpo = (
       <>
         <div className="coo-frame" style={box(marco.l, marco.t, marco.w, marco.h)} />
-        <ul className="coo-bullets coo-concl" style={{ left: pt(76), top: pt(128.6), width: pt(585) }}>{s.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
+        <ul className="coo-bullets coo-concl" style={{ left: pt(CONCLUSIONES.l), top: pt(CONCLUSIONES.t), width: pt(CONCLUSIONES.w) }}>{s.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
       </>
     )
   }
 
   return (
     <section className={base}>
-      <img className="abs" src="/informes/coomeva/logo.png" alt="Cirion" style={box(616.9, 12.2, 88.5, 45.4)} />
-      <h2 className="coo-title" style={{ left: pt(titulos.l), top: pt(titulos.t), width: pt(600) }}>{s.titulo}</h2>
+      <img className="abs" src="/informes/coomeva/logo.png" alt="Cirion" style={box(LOGO.l, LOGO.t, LOGO.w, LOGO.h)} />
+      <h2 className="coo-title" style={{ left: pt(TITULO_L), top: pt(TITULO_T[s.type]), width: pt(TITULO_W) }}>{s.titulo}</h2>
       {cuerpo}
       {numeracion && <div className="coo-num">{s.n}</div>}
     </section>
@@ -127,13 +104,7 @@ export default function CoomevaPreview({ data }) {
   useEffect(() => {
     let cancel = false
     setSizes(null)
-    const ids = [...new Set(slides.flatMap((s) => (s.type === 'evidencia' ? s.imagenes.map((i) => i.id) : s.type === 'acta' ? [s.imagen.id] : [])))]
-    Promise.all(ids.map((id) => new Promise((res) => {
-      const im = new Image()
-      im.onload = () => res([id, { w: im.naturalWidth, h: im.naturalHeight }])
-      im.onerror = () => res([id, null])
-      im.src = imgUrl(id)
-    }))).then((es) => { if (!cancel) setSizes(Object.fromEntries(es.filter(([, v]) => v))) })
+    medirImagenes(slides).then((m) => { if (!cancel) setSizes(m) })
     return () => { cancel = true }
   }, [slides])
 

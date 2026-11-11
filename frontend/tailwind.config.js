@@ -1,16 +1,24 @@
+import colors from 'tailwindcss/colors'
+
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+        // Interfaz: IBM Plex Sans (herencia de infraestructura, legible en jornadas largas)
+        sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
+        // Datos: horas, fechas, conteos, IDs, IPs, cédulas, periodos
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
       colors: {
-        // Acento corporativo: azul acero desaturado (derivado del logo, sin neón)
-        brand: { 300: '#9ec1e0', 400: '#6fa3d0', 500: '#4a86bd', 600: '#3b6fa1', 700: '#315a84', 800: '#27476a', 900: '#1d3550' },
-        // Superficies: slate neutro y suave. 950 = canvas, 900 = tarjetas, 800 = hover/elevado
-        noc: { 950: '#0b0f17', 900: '#111722', 800: '#171e2b', 700: '#222b3b', 600: '#2f3a50' },
+        // Texto y neutros: zinc en lugar de slate (sin el tinte azulado)
+        slate: colors.zinc,
+        // Acento: acero del logo, apagado. Solo foco, ítem activo y enlaces.
+        brand: { 300: '#b4c4d4', 400: '#93a9c0', 500: '#6f8aa6', 600: '#56708c', 700: '#445a72', 800: '#34465a', 900: '#263443' },
+        // Superficies grafito. 950 = lienzo, 900 = panel, 800 = elevado/hover, 700 = borde, 600 = borde fuerte
+        noc: { 950: '#141517', 900: '#1b1c1f', 800: '#232428', 700: '#2e3035', 600: '#3d4047' },
+        // Plata de la placa del logo
+        plate: '#eceef1',
       },
     },
   },

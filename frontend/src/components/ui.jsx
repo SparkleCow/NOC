@@ -14,7 +14,7 @@ const TURNO_ICON_TONE = { Mañana: 'text-amber-300', Tarde: 'text-orange-300', N
 export function TipoBadge({ tipo }) {
   const Icon = TURNO_ICON[tipo]
   return (
-    <span className="badge badge-neutral uppercase tracking-wide">
+    <span className="badge badge-neutral">
       <Icon size={11} className={TURNO_ICON_TONE[tipo]} />{tipo}
     </span>
   )

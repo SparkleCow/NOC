@@ -11,7 +11,7 @@ export default function CasosSeguimiento() {
   const [casos, setCasos] = useState(null)
   const [error, setError] = useState('')
   const [vendor, setVendor] = useState('Todos')
-  const [estado, setEstado] = useState('Todos')
+  const [estado, setEstado] = useState('Abiertos') // por defecto, lo que está en curso
   const [q, setQ] = useState('')
   const [modal, setModal] = useState(null) // null | 'nuevo' | caso
   const [borrar, setBorrar] = useState(null)

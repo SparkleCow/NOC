@@ -6,6 +6,9 @@ import { FileStack } from 'lucide-react'
 import { formatoPorId, formatosDe } from './informes/formatos'
 
 const CLIENTES = ['Belcorp', 'Colpatria', 'Coomeva'] // por ahora solo estos 3 clientes
+// Clientes que solo usan su formato propio (sin plantillas generales de bitácora)
+const SOLO_PROPIO = ['Belcorp', 'Coomeva']
+const ETIQUETA = { Belcorp: 'visita técnica / mantenimiento', Coomeva: 'instalación / configuración de APs' }
 const STEPS = ['Empresa', 'Tipo de informe', 'Periodo y contenido', 'Vista previa']
 const today = () => new Date().toISOString().slice(0, 10)
 const monthAgo = () => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
@@ -39,7 +42,10 @@ export default function Informes() {
   const plantilla = plantillas[tipo]
   const especificos = formatosDe(empresa)
 
+  const soloPropio = SOLO_PROPIO.includes(empresa) && especificos.length > 0
+
   const siguiente = () => {
+    if (step === 0 && soloPropio && especificos.length === 1) { setBuilder({ formato: especificos[0].id }); return } // Belcorp: directo a su formato
     if (step === 1 && formato) { setBuilder({ formato }); return } // formato propio de la empresa
     setStep(step + 1)
   }
@@ -99,7 +105,7 @@ export default function Informes() {
                   <button key={c} type="button" role="radio" aria-checked={empresa === c} onClick={() => { setEmpresa(c); setFormato(''); setTipo('') }}
                     className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition hover:border-noc-600 ${empresa === c ? 'border-brand-500/60 bg-brand-500/10' : 'border-noc-700'}`}>
                     <span className="font-medium text-white">{c}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${propio ? 'bg-slate-400/10 text-slate-300' : 'bg-noc-700 text-slate-400'}`}>{propio ? 'formato propio' : 'informes generales'}</span>
+                    <span className={`rounded px-2 py-0.5 text-[11px] ${propio ? 'bg-slate-400/10 text-slate-300' : 'bg-noc-700 text-slate-400'}`}>{ETIQUETA[c] || (propio ? 'formato propio' : 'informes generales')}</span>
                   </button>
                 )
               })}
@@ -140,11 +146,11 @@ export default function Informes() {
               </div>
             </div>
           )}
-          <p className="label">{especificos.length ? 'Informes generales (desde la bitácora)' : `Sin formato propio configurado para ${empresa.trim() || 'esta empresa'}: informes generales`}</p>
+          {!soloPropio && <p className="label">{especificos.length ? 'Informes generales (desde la bitácora)' : `Sin formato propio configurado para ${empresa.trim() || 'esta empresa'}: informes generales`}</p>}
         </div>
       )}
 
-      {step === 1 && (
+      {step === 1 && !soloPropio && (
         <div className="no-print grid gap-3 md:grid-cols-3">
           {Object.entries(plantillas).map(([k, p]) => (
             <button key={k} onClick={() => { setTipo(k); setFormato(''); setParametros({}) }}
@@ -180,7 +186,7 @@ export default function Informes() {
         <div className="no-print flex gap-2">
           <button className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ChevronLeft size={16} /> Atrás</button>
           {step < 2
-            ? <button className="btn" disabled={!puedeAvanzar} onClick={siguiente}>{step === 1 && formato ? 'Abrir formulario' : 'Siguiente'} <ChevronRight size={16} /></button>
+            ? <button className="btn" disabled={!puedeAvanzar} onClick={siguiente}>{(step === 1 && formato) || (step === 0 && soloPropio) ? 'Abrir formulario' : 'Siguiente'} <ChevronRight size={16} /></button>
             : <button className="btn" disabled={!puedeAvanzar || loading} onClick={generar}><Wand2 size={16} /> {loading ? 'Generando…' : 'Generar informe'}</button>}
         </div>
       )}

@@ -78,7 +78,7 @@ function BloqueCLI({ comandos }) {
   return (
     <div className="overflow-hidden rounded-lg border border-noc-700 bg-noc-950">
       <div className="flex items-center justify-between gap-2 border-b border-noc-700/70 px-3 py-2">
-        <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-400"><Terminal size={14} className="text-slate-500" /> Comandos CLI · {lineas.length} líneas</span>
+        <span className="flex items-center gap-2 text-xs font-medium text-slate-400"><Terminal size={14} className="text-slate-500" /> Comandos CLI · {lineas.length} líneas</span>
         <button type="button" onClick={click} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${ok ? 'bg-emerald-400/10 text-emerald-300' : 'bg-brand-500 text-white hover:bg-brand-400'}`}>
           {ok ? <><Check size={14} /> ¡Copiado!</> : <><Clipboard size={14} /> Copiar Comandos</>}
         </button>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Check, ChevronDown, ClipboardCopy, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import api, { errMsg } from '../api'
 import TurnoEditor from './TurnoEditor'
@@ -9,7 +10,9 @@ export default function Bitacora() {
   const [turnos, setTurnos] = useState([])
   const [q, setQ] = useState('')
   const [abiertos, setAbiertos] = useState(new Set())
-  const [editor, setEditor] = useState(null) // null = historial · {} = nuevo · turno = editar
+  const location = useLocation()
+  // Desde el dashboard se llega con state.nuevo para abrir directo el turno actual
+  const [editor, setEditor] = useState(() => (location.state?.nuevo ? {} : null)) // null = historial · {} = nuevo · turno = editar
   const [error, setError] = useState('')
   const [copiado, setCopiado] = useState(null)
 

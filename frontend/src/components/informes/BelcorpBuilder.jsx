@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ArrowLeft, Check, Eye, FileEdit, Printer, Save, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Eye, FileDown, FileEdit, FileText, Loader2, Save, Sparkles } from 'lucide-react'
 import api, { errMsg } from '../../api'
 import { Area, Card, ImageField, Repeater, Select, StringList, Text, Toggle } from './fields'
 import {
-  ACTIVIDADES, FORMATO_ID, MEDICIONES, PRESETS, blankApDetalle, blankApInst, blankCambio, blankInalambrico,
-  blankPrueba, blankRack, blankSwitch, emptyData, mergeData, objetivoAuto, observacionesSugeridas, tituloAuto,
+  ACTIVIDADES, FORMATO_ID, MEDICIONES, MODOS, PRESETS, SIMPLES, TIPOS_CAMBIO, blankApDetalle, blankApInst, blankCambio,
+  blankInalambrico, blankPropia, blankPrueba, blankRack, blankSwitch, emptyData, mergeData, objetivoAuto,
+  observacionesSugeridas, tituloAuto,
 } from './belcorpData'
 import BelcorpDocument from './BelcorpDocument'
 import PagedPreview from './PagedPreview'
-import { DEFAULT_PIE, REPORT_CSS } from './reportCss'
+import { DEFAULT_PIE, reportCss } from './reportCss'
 
 const DRAFT_KEY = 'noc.informe.belcorp.draft'
 const readDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) } catch { return null } }
@@ -26,6 +27,7 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const [borrador, setBorrador] = useState(false)
+  const [exportando, setExportando] = useState(false)
 
   // Borrador local: evita perder un formulario largo por un refresh accidental
   useEffect(() => {
@@ -57,19 +59,43 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
   }
 
   const html = useMemo(() => (vista === 'preview' ? renderToStaticMarkup(<BelcorpDocument data={d} />) : ''), [vista, d])
+  const css = useMemo(() => reportCss({ interlineado: d.opciones.interlineado }), [d.opciones.interlineado])
+  const nombreArchivo = `${titulo} - ${d.general.sede.trim() || 'sede'} - ${d.general.fecha}`
+
+  // Word: se genera en el navegador (la librería docx se descarga solo al usarla)
+  const exportarWord = async () => {
+    setError(''); setExportando(true)
+    try {
+      const { exportarWord: exportar } = await import('./belcorpDocx')
+      await exportar(d)
+    } catch (e) { setError(`No se pudo generar el Word: ${e?.message || e}`) } finally { setExportando(false) }
+  }
+  // PDF: impresión de la vista paginada; el título de la pestaña es el nombre sugerido del archivo
+  const exportarPdf = () => {
+    const previo = document.title
+    document.title = nombreArchivo
+    window.print()
+    document.title = previo
+  }
+  const botonWord = (
+    <button className="btn-ghost" onClick={exportarWord} disabled={exportando}>
+      {exportando ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />} {exportando ? 'Generando Word…' : 'Exportar Word'}
+    </button>
+  )
 
   if (vista === 'preview') {
     return (
       <section className="space-y-4">
         <div className="no-print flex flex-wrap items-center gap-2">
           <button className="btn-ghost" onClick={() => setVista('form')}><FileEdit size={16} /> Volver al formulario</button>
-          <button className="btn" onClick={() => window.print()}><Printer size={16} /> Imprimir / Exportar PDF</button>
+          <button className="btn" onClick={exportarPdf}><FileDown size={16} /> Exportar PDF</button>
+          {botonWord}
           <button className="btn-ghost" onClick={guardar}><Save size={16} /> {id ? 'Guardar cambios' : 'Guardar informe'}</button>
-          <span className="text-xs text-slate-400">{paginas ? `${paginas} páginas · A4 vertical` : ''} · En el diálogo de impresión elige "Guardar como PDF" y desactiva "Encabezados y pies de página".</span>
+          <span className="text-xs text-slate-400">{paginas ? `${paginas} páginas · A4 vertical · ` : ''}PDF: en el diálogo elige "Guardar como PDF" y desactiva "Encabezados y pies de página".</span>
           {msg && <span className="flex items-center gap-1 text-sm text-emerald-400"><Check size={14} /> {msg}</span>}
           {error && <span className="text-sm text-red-400">{error}</span>}
         </div>
-        <PagedPreview html={html} css={REPORT_CSS} pie={d.opciones.pie.trim() || DEFAULT_PIE} onStatus={setPaginas} />
+        <PagedPreview html={html} css={css} pie={d.opciones.pie.trim() || DEFAULT_PIE} onStatus={setPaginas} />
       </section>
     )
   }
@@ -81,13 +107,14 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
         <div className="flex flex-wrap items-center gap-2">
           {msg && <span className="flex items-center gap-1 text-sm text-emerald-400"><Check size={14} /> {msg}</span>}
           <button className="btn-ghost" onClick={guardar}><Save size={16} /> {id ? 'Guardar cambios' : 'Guardar informe'}</button>
-          <button className="btn" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa del informe</button>
+          {botonWord}
+          <button className="btn" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa y PDF</button>
         </div>
       </div>
 
       <div>
-        <h1 className="text-2xl font-semibold text-white">Informe de mantenimiento · Belcorp</h1>
-        <p className="text-sm text-slate-400">Formato Belcorp: portada, contenido, ilustraciones y tablas. Las secciones del informe dependen de lo que marques aquí.</p>
+        <h1 className="text-2xl font-semibold text-white">Visita técnica / mantenimiento · Belcorp</h1>
+        <p className="text-sm text-slate-400">Formato corporativo Cirion. Las secciones del informe dependen de las actividades que marques.</p>
       </div>
 
       {borrador && (
@@ -99,11 +126,12 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
       {error && <p className="rounded bg-red-500/10 px-3 py-2 text-sm text-red-400 ring-1 ring-red-500/30">{error}</p>}
 
       {/* 1. Datos generales */}
-      <Card title="1 · Datos generales" subtitle="Aparecen en la portada">
+      <Card title="1 · Datos generales" subtitle="Título, sede, sitio y fecha aparecen en la portada">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Text label="País / filial" value={d.general.pais} onChange={(v) => gen({ pais: v })} />
           <Text label="Sede" placeholder="Cortezza 93" value={d.general.sede} onChange={(v) => gen({ sede: v })} />
+          <Text label="Sitio" placeholder="Bogotá · Piso 2, cuarto de comunicaciones" value={d.general.sitio} onChange={(v) => gen({ sitio: v })} />
           <Text label="Fecha de la visita" type="date" value={d.general.fecha} onChange={(v) => gen({ fecha: v })} />
+          <Text label="País / filial" value={d.general.pais} onChange={(v) => gen({ pais: v })} />
           <Text label="Dirección (opcional)" value={d.general.direccion} onChange={(v) => gen({ direccion: v })} className="sm:col-span-2" />
           <Text label="Elaborado por" value={d.general.elaborado} onChange={(v) => gen({ elaborado: v })} />
         </div>
@@ -113,24 +141,44 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
 
       {/* 2. Tipo de mantenimiento */}
       <Card title="2 · Tipo de mantenimiento" subtitle="Elige el alcance; luego ajusta las actividades que realmente se hicieron">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            ['limpieza', 'Solo mantenimiento', 'Limpieza preventiva del rack y nada más.'],
-            ['actualizacion', 'Mantenimiento y actualización', 'Limpieza + switches y/o APs (firmware, instalación, cambios).'],
-          ].map(([k, t, desc]) => (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {MODOS.map(([k, t, desc]) => (
             <button key={k} type="button" onClick={() => aplicarModo(k)}
               className={`rounded-xl border p-4 text-left transition ${d.modo === k ? 'border-brand-400 bg-brand-600/10 ring-1 ring-brand-400' : 'border-noc-600 hover:bg-noc-800'}`}>
               <p className="font-medium text-white">{t}</p><p className="mt-1 text-xs text-slate-400">{desc}</p>
             </button>
           ))}
         </div>
-        <details open={d.modo === 'actualizacion'} className="rounded-lg border border-noc-700 p-3">
-          <summary className="cursor-pointer text-sm text-slate-300">Actividades incluidas en el informe</summary>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {ACTIVIDADES.map((x) => <Toggle key={x.key} label={x.label} checked={a[x.key]} disabled={x.fija} onChange={(v) => toggleAct(x.key, v)} />)}
+        <div>
+          <p className="label">Actividades realizadas</p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {ACTIVIDADES.map((x) => <Toggle key={x.key} label={x.label} checked={!!a[x.key]} onChange={(v) => toggleAct(x.key, v)} />)}
           </div>
-        </details>
+        </div>
+        <div className="rounded-lg border border-noc-700 p-3">
+          <p className="text-sm font-medium text-slate-200">Actividades propias de este informe</p>
+          <p className="mb-3 text-xs text-slate-500">Para algo que no está en la lista. Solo se usa en este informe y genera su propia sección con texto y fotos.</p>
+          <Repeater items={d.propias} onChange={(v) => set({ propias: v })} make={blankPropia} title="Actividad" addLabel="Agregar actividad propia">
+            {(x, up) => (
+              <div className="space-y-3">
+                <Text label="Nombre de la actividad" placeholder="Migración de enlace a fibra" value={x.titulo} onChange={(v) => up({ titulo: v })} />
+                <Area label="Descripción (cada línea es un párrafo)" rows={3} value={x.descripcion} onChange={(v) => up({ descripcion: v })} />
+                <ImageField label="Evidencia" value={x.imagenes} onChange={(v) => up({ imagenes: v })} captionHint={x.titulo || 'Evidencia'} />
+              </div>
+            )}
+          </Repeater>
+        </div>
       </Card>
+
+      {/* Actividades simples: texto (o el estándar) + evidencia */}
+      {SIMPLES.filter((x) => a[x.key]).map((x) => (
+        <Card key={x.key} title={x.titulo} subtitle={x.label}>
+          <Area label="Descripción" rows={2} placeholder={`Vacío = texto estándar: ${x.texto}`} value={d.simples[x.key].texto}
+            onChange={(v) => set({ simples: { ...d.simples, [x.key]: { ...d.simples[x.key], texto: v } } })} />
+          <ImageField label="Evidencia" value={d.simples[x.key].imagenes} captionHint={x.titulo}
+            onChange={(v) => set({ simples: { ...d.simples, [x.key]: { ...d.simples[x.key], imagenes: v } } })} />
+        </Card>
+      ))}
 
       {/* Rack */}
       {a.limpieza && (
@@ -257,18 +305,18 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
 
       {/* Cambio de switches */}
       {a.cambio_switches && (
-        <Card title="Cambio / instalación de switches" subtitle="Un bloque por equipo (genera una tabla)">
+        <Card title="Reemplazo / instalación de equipos" subtitle="Switch TOR, switch de acceso, AP, router… Un bloque por equipo (genera una tabla)">
           <Repeater items={d.cambios} onChange={(v) => set({ cambios: v })} make={blankCambio} title="Cambio" addLabel="Agregar otro cambio" min={1}>
             {(x, up) => (
               <div className="space-y-3">
-                <Select label="Tipo" value={x.tipo} options={['Cambio de switch', 'Instalación de switch nuevo', 'Retiro de switch']} onChange={(v) => up({ tipo: v })} />
-                <p className="text-xs font-semibold uppercase text-slate-400">Equipo retirado</p>
+                <Select label="Tipo" value={x.tipo} options={TIPOS_CAMBIO.includes(x.tipo) ? TIPOS_CAMBIO : [x.tipo, ...TIPOS_CAMBIO]} onChange={(v) => up({ tipo: v })} />
+                <p className="text-sm font-medium text-slate-300">Equipo retirado</p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Text label="Modelo" value={x.retiradoModelo} onChange={(v) => up({ retiradoModelo: v })} />
                   <Text label="Serial" value={x.retiradoSerial} onChange={(v) => up({ retiradoSerial: v })} />
                   <Text label="MAC" value={x.retiradoMac} onChange={(v) => up({ retiradoMac: v })} />
                 </div>
-                <p className="text-xs font-semibold uppercase text-slate-400">Equipo instalado</p>
+                <p className="text-sm font-medium text-slate-300">Equipo instalado</p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Text label="Modelo" value={x.nuevoModelo} onChange={(v) => up({ nuevoModelo: v })} />
                   <Text label="Serial" value={x.nuevoSerial} onChange={(v) => up({ nuevoSerial: v })} />
@@ -278,7 +326,7 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
                 </div>
                 <Area label="Motivo del cambio" rows={2} value={x.motivo} onChange={(v) => up({ motivo: v })} />
                 <Area label="Notas (configuración aplicada, etc.)" rows={2} value={x.notas} onChange={(v) => up({ notas: v })} />
-                <ImageField label="Fotos / capturas" value={x.imagenes} onChange={(v) => up({ imagenes: v })} captionHint="Cambio de switch" />
+                <ImageField label="Fotos / capturas" value={x.imagenes} onChange={(v) => up({ imagenes: v })} captionHint={x.tipo} />
               </div>
             )}
           </Repeater>
@@ -338,19 +386,23 @@ export default function BelcorpBuilder({ informe, onClose, onSaved }) {
 
       <Card title="Textos y opciones del documento">
         <Area label="Objetivo (opcional)" rows={2} placeholder={objetivoAuto(d)} value={d.objetivoManual} onChange={(v) => set({ objetivoManual: v })} />
-        <StringList label="Actividades adicionales (se suman a «Procedimiento y actividades»)" items={d.actividadesExtra} onChange={(v) => set({ actividadesExtra: v })} placeholder="Actividad extra realizada" addLabel="Agregar actividad" />
-        <div className="grid gap-2 sm:grid-cols-3">
+        {d.actividadesExtra.length > 0 && (
+          <StringList label="Actividades adicionales (formato anterior; mejor usa «Actividades propias»)" items={d.actividadesExtra} onChange={(v) => set({ actividadesExtra: v })} placeholder="Actividad extra realizada" addLabel="Agregar actividad" />
+        )}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Toggle label="Tabla de contenido" checked={d.opciones.toc} onChange={(v) => ops({ toc: v })} />
           <Toggle label="Tabla de ilustraciones" hint="Si hay imágenes" checked={d.opciones.ilustraciones} onChange={(v) => ops({ ilustraciones: v })} />
           <Toggle label="Tabla de tablas" hint="Si hay tablas" checked={d.opciones.tablas} onChange={(v) => ops({ tablas: v })} />
+          <Toggle label="Interlineado doble" hint="Más espacio; por defecto 1,5" checked={d.opciones.interlineado === '2'} onChange={(v) => ops({ interlineado: v ? '2' : '1.5' })} />
         </div>
         <Area label="Texto legal del pie de página" rows={2} placeholder={DEFAULT_PIE} value={d.opciones.pie} onChange={(v) => ops({ pie: v })} />
-        <p className="text-xs text-slate-500">Orientación fija: A4 vertical.</p>
+        <p className="text-xs text-slate-500">A4 vertical · Calibri 11 · títulos Times New Roman en azul corporativo · márgenes 2,54 cm · sangría 1,27 cm.</p>
       </Card>
 
       <div className="flex flex-wrap gap-2 pb-8">
         <button className="btn-ghost" onClick={guardar}><Save size={16} /> {id ? 'Guardar cambios' : 'Guardar informe'}</button>
-        <button className="btn" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa del informe</button>
+        {botonWord}
+        <button className="btn" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa y PDF</button>
       </div>
     </section>
   )

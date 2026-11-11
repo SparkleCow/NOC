@@ -73,7 +73,7 @@ export default function Vault() {
 
       <div className="overflow-x-auto card">
         <table className="w-full text-sm">
-          <thead className="border-b border-noc-700/70 text-left text-[11px] uppercase tracking-wider text-slate-500">
+          <thead className="border-b border-noc-700/70 text-left text-xs font-medium text-slate-500">
             <tr><th className="p-3">Empresa / Tenant</th><th>Servicio</th><th>Usuario</th><th>Contraseña</th><th>Notas</th><th /></tr>
           </thead>
           <tbody>

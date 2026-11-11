@@ -18,8 +18,8 @@ export const FORMATOS = [
   {
     id: 'belcorp_mantenimiento',
     empresa: 'belcorp',
-    nombre: 'Informe de mantenimiento / visita técnica',
-    descripcion: 'Formato Belcorp: limpieza, actualización de firmware, instalación de APs, cambio de switches, con tabla de contenido, ilustraciones y tablas.',
+    nombre: 'Informe de visita técnica / mantenimiento',
+    descripcion: 'Formato Belcorp: mantenimiento, actualización de firmware, reemplazo de equipos y actividades propias. Exporta a PDF y Word.',
     Builder: BelcorpBuilder,
   },
 ]

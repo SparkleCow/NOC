@@ -17,7 +17,7 @@ class Decor extends Handler {
       '<img class="hdr" src="/informes/belcorp/encabezado.png" alt="" />' +
       '<img class="ftr" src="/informes/belcorp/pie.png" alt="" />' +
       `<p class="legal">${esc(decor.pie)}</p>` +
-      `<p class="pg">pg.${n}</p>`
+      `<p class="pg">${n}</p>`
     pageElement.appendChild(d)
   }
 }

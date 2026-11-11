@@ -5,39 +5,80 @@ export const FORMATO_ID = 'belcorp_mantenimiento'
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
+/**
+ * Actividades "simples": texto + evidencia fotográfica, con un texto estándar si no se escribe nada.
+ * Añadir una aquí basta para que aparezca en el formulario, en el procedimiento, en el PDF y en el Word.
+ */
+export const SIMPLES = [
+  { key: 'cableado', label: 'Organización y peinado de cableado', titulo: 'Organización de cableado',
+    proc: 'Organización de cableado: Ordenamiento, peinado y sujeción del cableado estructurado y de los patch cords del rack.',
+    texto: 'Se organizó y peinó el cableado del rack, retirando holguras y asegurando los patch cords con amarres, de modo que las conexiones queden identificables y no obstruyan la ventilación de los equipos.' },
+  { key: 'etiquetado', label: 'Etiquetado de equipos y cableado', titulo: 'Etiquetado',
+    proc: 'Etiquetado: Identificación de equipos, puertos y cableado según la nomenclatura de la sede.',
+    texto: 'Se etiquetaron los equipos y el cableado intervenidos conforme a la nomenclatura de la sede, para facilitar su identificación en futuras intervenciones.' },
+  { key: 'backup', label: 'Respaldo de configuraciones (backup)', titulo: 'Respaldo de configuraciones',
+    proc: 'Respaldo de configuraciones: Copia de seguridad de la configuración vigente de los equipos de red antes de intervenirlos.',
+    texto: 'Antes de intervenir los equipos se obtuvo una copia de seguridad de su configuración vigente, la cual quedó resguardada para una eventual restauración.' },
+  { key: 'config', label: 'Ajustes de configuración (VLAN, puertos, SSID)', titulo: 'Ajustes de configuración',
+    proc: 'Ajustes de configuración: Aplicación de los cambios de configuración solicitados en VLAN, puertos o SSID.',
+    texto: 'Se aplicaron los ajustes de configuración solicitados y se verificó su correcto funcionamiento sin afectación de los servicios.' },
+  { key: 'ups', label: 'Revisión de UPS / respaldo eléctrico', titulo: 'Revisión de UPS',
+    proc: 'Revisión de UPS: Verificación del estado, carga y autonomía del sistema de respaldo eléctrico.',
+    texto: 'Se revisó el estado de la UPS que respalda los equipos de comunicaciones, verificando su carga, alarmas y autonomía estimada.' },
+  { key: 'ambiente', label: 'Revisión de temperatura y ventilación', titulo: 'Condiciones ambientales',
+    proc: 'Condiciones ambientales: Revisión de la temperatura y la ventilación del cuarto de comunicaciones.',
+    texto: 'Se revisaron las condiciones de temperatura y ventilación del cuarto de comunicaciones, encontrándolas dentro de rangos adecuados para la operación de los equipos.' },
+  { key: 'inventario', label: 'Levantamiento de inventario', titulo: 'Levantamiento de inventario',
+    proc: 'Levantamiento de inventario: Registro de modelo, serial y ubicación de los equipos de red de la sede.',
+    texto: 'Se realizó el levantamiento de inventario de los equipos de red de la sede, registrando modelo, serial y ubicación.' },
+]
+
 export const ACTIVIDADES = [
-  { key: 'limpieza', label: 'Limpieza preventiva del rack', fija: true },
+  { key: 'limpieza', label: 'Limpieza preventiva del rack' },
   { key: 'energia', label: 'Validación energética (voltajes)' },
   { key: 'operativa', label: 'Validación operativa (interfaces, LLDP)' },
   { key: 'conectividad', label: 'Pruebas de conectividad (ping / traceroute)' },
   { key: 'fw_switches', label: 'Actualización de firmware de switches' },
   { key: 'fw_aps', label: 'Actualización de firmware de APs' },
   { key: 'inst_aps', label: 'Instalación de APs' },
-  { key: 'cambio_switches', label: 'Cambio / instalación de switches' },
+  { key: 'cambio_switches', label: 'Reemplazo / instalación de equipos (switch TOR, acceso, AP…)' },
   { key: 'inalambrico', label: 'Validación de servicios inalámbricos y rendimiento' },
+  ...SIMPLES.map(({ key, label }) => ({ key, label })),
 ]
 
 const TODAS_FALSE = Object.fromEntries(ACTIVIDADES.map((a) => [a.key, false]))
 export const PRESETS = {
   limpieza: { ...TODAS_FALSE, limpieza: true },
   actualizacion: { ...TODAS_FALSE, limpieza: true, operativa: true, conectividad: true, fw_switches: true, fw_aps: true },
+  reemplazo: { ...TODAS_FALSE, backup: true, cambio_switches: true, operativa: true, conectividad: true },
 }
+
+export const MODOS = [
+  ['limpieza', 'Solo mantenimiento', 'Limpieza preventiva del rack.'],
+  ['actualizacion', 'Mantenimiento y actualización', 'Limpieza y firmware de switches y/o APs.'],
+  ['reemplazo', 'Reemplazo de equipos', 'Cambio de switch TOR, switch de acceso, AP u otro equipo.'],
+]
+
+export const TIPOS_CAMBIO = ['Reemplazo de switch TOR', 'Reemplazo de switch de acceso', 'Reemplazo de AP', 'Reemplazo de router / firewall', 'Reemplazo de otro equipo', 'Instalación de equipo nuevo', 'Retiro de equipo']
 
 export const IMG0 = []
 export const blankSwitch = () => ({ modelo: '', hostname: '', ip: '', mac: '', serial: '', ubicacion: '', versionAntes: '', versionDespues: '', actualizado: true, notas: '', antes: [], despues: [] })
 export const blankApDetalle = () => ({ nombre: '', mac: '', serial: '', ip: '', ubicacion: '', estado: 'Actualizado', nota: '' })
 export const blankApInst = () => ({ modelo: '', nombre: '', mac: '', serial: '', ip: '', ubicacion: '', switchPuerto: '', notas: '', imagenes: [] })
-export const blankCambio = () => ({ tipo: 'Cambio de switch', retiradoModelo: '', retiradoSerial: '', retiradoMac: '', nuevoModelo: '', nuevoSerial: '', nuevoMac: '', hostname: '', ip: '', motivo: '', notas: '', imagenes: [] })
+export const blankCambio = () => ({ tipo: TIPOS_CAMBIO[0], retiradoModelo: '', retiradoSerial: '', retiradoMac: '', nuevoModelo: '', nuevoSerial: '', nuevoMac: '', hostname: '', ip: '', motivo: '', notas: '', imagenes: [] })
 export const blankPrueba = () => ({ tipo: 'Ping', destino: '', resultado: '', imagenes: [] })
 export const blankInalambrico = () => ({ ssid: '', bajada: '', subida: '', latencia: '', nota: '', imagenes: [] })
+export const blankPropia = () => ({ titulo: '', descripcion: '', imagenes: [] })
 export const blankRack = () => ({ nombre: '', estadoFisico: '', antes: [], despues: [] })
 export const MEDICIONES = ['Neutro – Tierra', 'Fase – Neutro', 'Fase – Tierra', 'Fase – Fase', 'Otra']
 
 export const emptyData = () => ({
-  general: { pais: 'Colombia', sede: '', direccion: '', fecha: today(), tecnicos: [''], elaborado: 'Panamproject', titulo: '' },
+  general: { pais: 'Colombia', sede: '', sitio: '', direccion: '', fecha: today(), tecnicos: [''], elaborado: 'Panamproject', titulo: '' },
   modo: 'limpieza',
   actividades: { ...PRESETS.limpieza },
-  actividadesExtra: [],
+  actividadesExtra: [], // compatibilidad con informes antiguos (solo texto)
+  propias: [], // actividades propias de un único informe: título, descripción y fotos
+  simples: Object.fromEntries(SIMPLES.map((s) => [s.key, { texto: '', imagenes: [] }])),
   objetivoManual: '',
   racks: [blankRack()],
   energia: { mediciones: MEDICIONES.slice(0, 3).map((tipo) => ({ tipo, valor: '', imagenes: [] })), notas: '' },
@@ -51,7 +92,7 @@ export const emptyData = () => ({
   acompanamiento: { nombres: [''], texto: '' },
   observaciones: [''],
   anexos: [],
-  opciones: { toc: true, ilustraciones: true, tablas: true, pie: '' },
+  opciones: { toc: true, ilustraciones: true, tablas: true, pie: '', interlineado: '1.5' },
 })
 
 /** Mezcla datos guardados con los valores por defecto (por si el formulario ganó campos nuevos). */
@@ -59,6 +100,7 @@ export function mergeData(saved) {
   const base = emptyData()
   const out = { ...base, ...saved }
   for (const k of ['general', 'actividades', 'energia', 'operativa', 'aps', 'acompanamiento', 'opciones']) out[k] = { ...base[k], ...(saved?.[k] || {}) }
+  out.simples = Object.fromEntries(SIMPLES.map((x) => [x.key, { ...base.simples[x.key], ...(saved?.simples?.[x.key] || {}) }]))
   return out
 }
 
@@ -69,8 +111,15 @@ const llena = (o, keys) => keys.some((k) => t(o[k]))
 const nombreSw = (s) => `${t(s.modelo) || 'Switch'}${t(s.hostname) ? ` ${t(s.hostname)}` : ''}`.trim()
 
 export function tituloAuto(d) {
-  const { pais, sede } = d.general
-  return `Informe visita técnica Belcorp ${t(pais)}${t(sede) ? ` – ${t(sede)}` : ''}`.replace(/\s+/g, ' ').trim()
+  const tipo = d.modo === 'reemplazo' ? 'Informe de reemplazo de equipos' : 'Informe de visita técnica y mantenimiento'
+  return `${tipo} Belcorp ${t(d.general.pais)}`.replace(/\s+/g, ' ').trim()
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+/** 2026-11-11 → "11 de noviembre de 2026" */
+export const fechaLarga = (iso) => {
+  const [y, m, dd] = String(iso || '').split('-').map(Number)
+  return y && m && dd ? `${dd} de ${MESES[m - 1]} de ${y}` : ''
 }
 
 export function objetivoAuto(d) {
@@ -79,7 +128,9 @@ export function objetivoAuto(d) {
   if (a.limpieza) partes.push('limpieza', 'mantenimiento preventivo')
   if (a.fw_switches || a.fw_aps) partes.push('actualización de firmware')
   if (a.inst_aps) partes.push('instalación de puntos de acceso')
-  if (a.cambio_switches) partes.push('cambio e instalación de equipos de red')
+  if (a.cambio_switches) partes.push('reemplazo e instalación de equipos de red')
+  SIMPLES.forEach((x) => { if (a[x.key]) partes.push(x.titulo.toLowerCase()) })
+  ;(d.propias || []).forEach((x) => { if (t(x.titulo)) partes.push(t(x.titulo).toLowerCase()) })
   if (a.energia || a.operativa || a.conectividad || a.inalambrico) partes.push('validaciones operativas')
   const sede = t(d.general.sede)
   return `Realizar labores de ${lista(partes) || 'mantenimiento'} de la infraestructura de networking${sede ? ` de la sede ${sede}` : ''}.`
@@ -95,8 +146,11 @@ export function procedimientos(d) {
   if (a.conectividad) items.push('Pruebas de conectividad: Ejecución de pruebas de alcanzabilidad mediante comandos ping y traceroute hacia destinos internos y externos.')
   if (a.fw_switches || a.fw_aps) items.push(`Actualización de componentes: Proceso de actualización de firmware en ${fw}.`)
   if (a.inst_aps) items.push('Instalación de puntos de acceso: Montaje, conexión, configuración y validación de los APs instalados.')
-  if (a.cambio_switches) items.push('Cambio e instalación de switches: Reemplazo o instalación de equipos de conmutación, con su configuración y validación.')
+  if (a.backup) items.unshift(SIMPLES.find((x) => x.key === 'backup').proc)
+  if (a.cambio_switches) items.push('Reemplazo e instalación de equipos: Retiro del equipo afectado, montaje e instalación del equipo nuevo, aplicación de la configuración y validación del servicio.')
   if (a.inalambrico) items.push('Validación de servicios inalámbricos y rendimiento: Pruebas de funcionamiento de los SSID y mediciones de ancho de banda a través de plataformas web de prueba de velocidad.')
+  SIMPLES.forEach((x) => { if (a[x.key] && x.key !== 'backup') items.push(x.proc) })
+  ;(d.propias || []).forEach((x) => { if (t(x.titulo)) items.push(`${t(x.titulo)}${t(x.descripcion) ? `: ${t(x.descripcion).split('\n')[0]}` : ''}`) })
   return [...items, ...d.actividadesExtra.map(t).filter(Boolean)]
 }
 
@@ -108,9 +162,9 @@ export function observacionesSugeridas(d) {
   else if (a.fw_switches) hechas.push('actualización de firmware de los switches')
   else if (a.fw_aps) hechas.push('actualización de firmware de los Access Points')
   if (a.inst_aps) hechas.push('instalación de Access Points')
-  if (a.cambio_switches) hechas.push('cambio e instalación de switches')
+  if (a.cambio_switches) hechas.push('el reemplazo de equipos de red')
   const out = [
-    `Se realizó satisfactoriamente el mantenimiento preventivo de los equipos de Networking de la sede ${t(d.general.sede) || '—'}${hechas.length ? `, incluyendo ${lista(hechas)}` : ''}${a.operativa || a.conectividad ? ' y las validaciones operativas posteriores' : ''}, sin generar afectación en la operación de los servicios de red.`,
+    `Se realizó satisfactoriamente ${d.modo === 'reemplazo' ? 'la intervención sobre' : 'el mantenimiento preventivo de'} los equipos de Networking de la sede ${t(d.general.sede) || '—'}${hechas.length ? `, incluyendo ${lista(hechas)}` : ''}${a.operativa || a.conectividad ? ' y las validaciones operativas posteriores' : ''}, sin generar afectación en la operación de los servicios de red.`,
   ]
   if (a.limpieza) out.push('Los equipos inspeccionados no presentaron daños físicos ni fallas evidentes de funcionamiento, encontrándose en condiciones adecuadas para continuar su operación.')
   out.push('Se recomienda continuar con el plan periódico de limpieza y mantenimiento preventivo de la infraestructura de red' + (a.fw_switches || a.fw_aps ? ', así como mantener los equipos con las versiones de firmware recomendadas por el fabricante' : '') + ', con el fin de garantizar la estabilidad de la operación y prolongar la vida útil de los dispositivos.')
@@ -178,6 +232,13 @@ export function buildDoc(d) {
     sec('sec-energia', 'Validación energética', blocks)
   }
 
+  // Actividades simples (texto + evidencia). El respaldo va antes de intervenir los equipos; el resto, al final.
+  const simple = (x) => {
+    const v = d.simples?.[x.key] || { texto: '', imagenes: [] }
+    sec(`sec-${x.key}`, x.titulo, [{ type: 'p', text: t(v.texto) || x.texto }, ...figsOf(v.imagenes, x.titulo)])
+  }
+  if (a.backup) simple(SIMPLES.find((x) => x.key === 'backup'))
+
   // Validación operativa
   if (a.operativa) {
     sec('sec-operativa', 'Validación operativa', [
@@ -237,8 +298,8 @@ export function buildDoc(d) {
   // Cambio de switches
   if (a.cambio_switches) {
     const cs = d.cambios.filter((x) => llena(x, ['retiradoModelo', 'retiradoSerial', 'nuevoModelo', 'nuevoSerial', 'hostname']))
-    const blocks = [{ type: 'p', text: 'Se realizaron los siguientes cambios e instalaciones de equipos de conmutación:' }]
-    if (cs.length) blocks.push(tabla('Cambios e instalaciones de switches', ['Tipo', 'Equipo retirado', 'Equipo instalado', 'Hostname / IP'],
+    const blocks = [{ type: 'p', text: 'Se realizaron los siguientes reemplazos e instalaciones de equipos de red:' }]
+    if (cs.length) blocks.push(tabla('Equipos reemplazados e instalados', ['Tipo', 'Equipo retirado', 'Equipo instalado', 'Hostname / IP'],
       cs.map((x) => [x.tipo,
         [t(x.retiradoModelo), t(x.retiradoSerial) && `S/N ${t(x.retiradoSerial)}`, t(x.retiradoMac)].filter(Boolean).join(' · ') || '—',
         [t(x.nuevoModelo), t(x.nuevoSerial) && `S/N ${t(x.nuevoSerial)}`, t(x.nuevoMac)].filter(Boolean).join(' · ') || '—',
@@ -248,7 +309,7 @@ export function buildDoc(d) {
       if (t(x.notas)) blocks.push({ type: 'p', text: t(x.notas) })
       blocks.push(...figsOf(x.imagenes, `${x.tipo} ${t(x.hostname) || t(x.nuevoModelo)}`.trim()))
     })
-    sec('sec-cambio-sw', 'Cambio e instalación de switches', blocks)
+    sec('sec-cambio-sw', 'Reemplazo e instalación de equipos', blocks)
   }
 
   // Conectividad
@@ -271,6 +332,14 @@ export function buildDoc(d) {
     ws.forEach((x) => blocks.push(...figsOf(x.imagenes, `Prueba de velocidad${t(x.ssid) ? ` SSID ${t(x.ssid)}` : ''}`)))
     sec('sec-inalambrico', 'Validación de servicios inalámbricos y rendimiento', blocks)
   }
+
+  SIMPLES.filter((x) => a[x.key] && x.key !== 'backup').forEach(simple)
+
+  // Actividades propias de este informe
+  ;(d.propias || []).filter((x) => t(x.titulo)).forEach((x, i) => {
+    const parrafos = t(x.descripcion).split(/\n+/).map(t).filter(Boolean)
+    sec(`sec-propia-${i}`, t(x.titulo), [...parrafos.map((text) => ({ type: 'p', text })), ...figsOf(x.imagenes, t(x.titulo))])
+  })
 
   // Acompañamiento
   const nombres = d.acompanamiento.nombres.map(t).filter(Boolean)
@@ -295,13 +364,24 @@ export function buildDoc(d) {
   if (o.tablas && tabs.length) toc.push({ id: 'lot', title: 'Tablas' })
   toc.push(...secs.map((s) => ({ id: s.id, title: s.title })))
 
+  // Los apartados grandes (con fotos o tablas) empiezan en hoja nueva; el primero siempre, tras el índice.
+  // Los apartados cortos de solo texto siguen en la misma hoja que el anterior.
+  // Pruebas de conectividad y Observaciones son apartados grandes: siempre en hoja nueva.
+  const SIEMPRE_NUEVA = ['sec-conectividad', 'sec-obs']
+  secs.forEach((s, i) => { s.nueva = i === 0 || SIEMPRE_NUEVA.includes(s.id) || s.blocks.some((b) => b.type === 'fig' || b.type === 'table') })
+
+  const sitio = t(d.general.sitio)
   return {
     cover: {
       cliente: 'BELCORP',
       titulo: t(d.general.titulo) || tituloAuto(d),
+      // Sede y sitio forman parte del título de la portada
+      lugar: [sede && `Sede ${sede}`, sitio].filter(Boolean).join(' – '),
       sede,
+      sitio,
       direccion: t(d.general.direccion),
       fecha: d.general.fecha,
+      fechaLarga: fechaLarga(d.general.fecha),
       elaborado: t(d.general.elaborado) || 'Panamproject',
       tecnicos: d.general.tecnicos.map(t).filter(Boolean),
     },

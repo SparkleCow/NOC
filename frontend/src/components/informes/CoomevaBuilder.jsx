@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, Eye, FileEdit, Plus, Printer, Save, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Eye, FileEdit, Loader2, Plus, Presentation, Printer, Save, Sparkles } from 'lucide-react'
 import api, { errMsg } from '../../api'
 import { Area, Card, ImageField, Repeater, Select, StringList, Text, Toggle } from './fields'
 import {
@@ -20,6 +20,7 @@ export default function CoomevaBuilder({ informe, onClose, onSaved }) {
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const [borrador, setBorrador] = useState(false)
+  const [exportando, setExportando] = useState(false)
 
   // Borrador local para no perder un formulario largo por un refresh accidental
   useEffect(() => {
@@ -45,6 +46,22 @@ export default function CoomevaBuilder({ informe, onClose, onSaved }) {
     } catch (e) { setError(errMsg(e)) }
   }
 
+  const nombreArchivo = `Coomeva ${d.general.ciudad.trim()}${d.general.ubicacion.trim() ? ` - ${d.general.ubicacion.trim()}` : ''} - Instalación de AP - ${d.general.fecha}`
+  // PowerPoint: se genera en el navegador (la librería se descarga solo al usarla)
+  const exportarPptx = async () => {
+    setError(''); setExportando(true)
+    try {
+      const { exportarPowerPoint } = await import('./coomevaPptx')
+      await exportarPowerPoint(d, nombreArchivo)
+    } catch (e) { setError(`No se pudo generar el PowerPoint: ${e?.message || e}`) } finally { setExportando(false) }
+  }
+  const botonPptx = (
+    <button className="btn" onClick={exportarPptx} disabled={exportando}>
+      {exportando ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />} {exportando ? 'Generando PowerPoint…' : 'Descargar PowerPoint'}
+    </button>
+  )
+  const imprimirPdf = () => { const previo = document.title; document.title = nombreArchivo; window.print(); document.title = previo }
+
   const agregarPreset = (clave) => {
     const p = SECCION_PRESETS.find((x) => x.clave === clave)
     set({ secciones: [...d.secciones, blankSeccion(p)] })
@@ -55,12 +72,13 @@ export default function CoomevaBuilder({ informe, onClose, onSaved }) {
       <section className="space-y-4">
         <div className="no-print flex flex-wrap items-center gap-2">
           <button className="btn-ghost" onClick={() => setVista('form')}><FileEdit size={16} /> Volver al formulario</button>
-          <button className="btn" onClick={() => window.print()}><Printer size={16} /> Exportar a PDF / Imprimir</button>
+          {botonPptx}
+          <button className="btn-ghost" onClick={imprimirPdf}><Printer size={16} /> Exportar PDF</button>
           <button className="btn-ghost" onClick={guardar}><Save size={16} /> {id ? 'Guardar cambios' : 'Guardar informe'}</button>
           {msg && <span className="flex items-center gap-1 text-sm text-emerald-400"><Check size={14} /> {msg}</span>}
           {error && <span className="text-sm text-red-400">{error}</span>}
         </div>
-        <p className="no-print text-xs text-slate-400">En el diálogo de impresión elige <b>Guardar como PDF</b>, márgenes <b>Ninguno</b> y activa <b>Gráficos de fondo</b>. La orientación (horizontal 10 × 7.5 in) ya viene configurada.</p>
+        <p className="no-print text-xs text-slate-400">PowerPoint: descarga un .pptx editable. PDF: en el diálogo de impresión elige <b>Guardar como PDF</b>, márgenes <b>Ninguno</b> y activa <b>Gráficos de fondo</b>. La orientación (horizontal 10 × 7.5 in) ya viene configurada.</p>
         <CoomevaPreview data={d} />
       </section>
     )
@@ -73,7 +91,8 @@ export default function CoomevaBuilder({ informe, onClose, onSaved }) {
         <div className="flex flex-wrap items-center gap-2">
           {msg && <span className="flex items-center gap-1 text-sm text-emerald-400"><Check size={14} /> {msg}</span>}
           <button className="btn-ghost" onClick={guardar}><Save size={16} /> {id ? 'Guardar cambios' : 'Guardar informe'}</button>
-          <button className="btn" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa del informe</button>
+          {botonPptx}
+          <button className="btn-ghost" onClick={() => setVista('preview')}><Eye size={16} /> Vista previa</button>
         </div>
       </div>
 

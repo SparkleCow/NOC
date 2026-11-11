@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Loader2, TicketCheck, X } from 'lucide-react'
 import api, { errMsg } from '../api'
-import { PRIORITIES, STATUSES, VENDORS } from './caseUtils'
+import { STATUSES, VENDORS } from './caseUtils'
 
-const VACIO = { vendor: 'HPE', case_number: '', title: '', client: '', status: 'Abierto', priority: 'Media', assigned_to: '', notes: '' }
+const VACIO = { vendor: 'HPE', case_number: '', title: '', client: '', status: 'Abierto', assigned_to: '', notes: '' }
 
 export default function CaseModal({ caso, onClose, onSaved }) {
   const editando = !!caso
@@ -22,7 +22,7 @@ export default function CaseModal({ caso, onClose, onSaved }) {
     e.preventDefault()
     setBusy(true); setError('')
     const body = { vendor: f.vendor, case_number: f.case_number.trim(), title: f.title.trim(), client: f.client.trim(),
-      status: f.status, priority: f.priority, assigned_to: f.assigned_to.trim(), notes: f.notes }
+      status: f.status, assigned_to: f.assigned_to.trim(), notes: f.notes }
     try {
       if (editando) await api.put(`/cases/${caso.id}`, body)
       else await api.post('/cases', body)
@@ -49,12 +49,11 @@ export default function CaseModal({ caso, onClose, onSaved }) {
             <div><label className="label">Cliente *</label><input className="input" required value={f.client} onChange={set('client')} placeholder="Belcorp, Coomeva…" /></div>
             <div><label className="label">Responsable</label><input className="input" value={f.assigned_to} onChange={set('assigned_to')} placeholder="Técnico a cargo" /></div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Al crear, el caso nace "Abierto"; el estado solo se cambia al actualizarlo */}
+          {editando && (
             <div><label className="label">Estado</label>
               <select className="input" value={f.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>
-            <div><label className="label">Prioridad</label>
-              <select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
-          </div>
+          )}
           <div><label className="label">{editando ? 'Nota de seguimiento' : 'Notas iniciales'}</label>
             <textarea className="input min-h-[96px]" value={f.notes} onChange={set('notes')} placeholder="Ej. Se envió log de consola; esperando reemplazo RMA" autoFocus={editando} /></div>
           {error && <p className="alert-error">{error}</p>}
