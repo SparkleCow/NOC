@@ -43,6 +43,7 @@ export default function App() {
             <Route path="/wiki" element={<WikiNOC />} />
             <Route path="/parafiscales" element={<Parafiscales />} />
             <Route path="/casos" element={<CasosSeguimiento />} />
+            <Route path="/dragas" element={<Parafiscales />} />
             <Route path="*"element={<Dashboard />} />
           </Routes>
         </div>
