@@ -1,8 +1,10 @@
 """Bitácora por turnos (shift handover) con herencia automática de pendientes."""
-from datetime import date
+import re
+from datetime import date, datetime, time
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from database import get_db
@@ -16,8 +18,50 @@ HEREDABLES = ("pendiente", "seguimiento", "visita", "observacion")
 ORDEN_SECCION = ["novedad", *HEREDABLES]
 
 
+# La Noche cruza la medianoche y pertenece a la fecha en que EMPIEZA: a la 01:00 del 25 el turno en
+# curso sigue siendo "24 · Noche". Horario habitual 06–14 · 14–21 · 21–06, pero en fines de semana y
+# festivos hay turnos de 12 h, así que solo se exige que el turno ya haya podido empezar: se puede
+# registrar desde esta hora (local del servidor) de SU fecha. "25 · Noche" no se acepta antes de las 17:00 del 25.
+# Mantener igual que ABRE_DESDE en frontend/src/components/turnoUtils.js.
+ABRE_DESDE = {"Mañana": 5, "Tarde": 11, "Noche": 17}
+
+
 def clave(t: Turno) -> tuple:
     return (t.fecha, ORDEN_TURNO[t.tipo])
+
+
+def validar_no_futuro(fecha: date, tipo: str) -> None:
+    """No se puede registrar un turno que todavía no ha empezado (p. ej. '25 · Noche' cuando aún es 24)."""
+    abre = datetime.combine(fecha, time(ABRE_DESDE[tipo]))
+    if datetime.now() < abre:
+        extra = " La Noche se registra con la fecha del día en que empieza, no con la del día en que termina." if tipo == "Noche" else ""
+        raise HTTPException(
+            422,
+            f"El turno {fecha:%d/%m/%Y} {tipo} aún no ha empezado (se puede registrar desde las {abre:%H:%M} de ese día).{extra}",
+        )
+
+
+def normalizar(texto: str) -> str:
+    """Clave para detectar ítems repetidos: sin viñetas iniciales, espacios ni mayúsculas."""
+    t = re.sub(r"^[\s\-–—•*·]+", "", texto or "")
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def sin_duplicados(items: list[ItemIn]) -> list[ItemIn]:
+    """Une ítems repetidos de la misma sección (mismo texto). Se conserva el primero.
+    Solo queda completado si TODAS las copias lo estaban: ante la duda un pendiente sigue abierto."""
+    vistos: dict[tuple[str, str], ItemIn] = {}
+    for it in items:
+        k = (it.seccion, normalizar(f"{it.empresa} {it.texto}" if it.empresa else it.texto))
+        if k in vistos:
+            prim = vistos[k]
+            vistos[k] = prim.model_copy(update={
+                "completado": prim.completado and it.completado,
+                "heredado": prim.heredado or it.heredado,
+            })
+        else:
+            vistos[k] = it
+    return list(vistos.values())
 
 
 def turno_previo(db: Session, fecha: date, tipo: str) -> Turno | None:
@@ -41,12 +85,12 @@ def items_heredados(db: Session, fecha: date, tipo: str) -> tuple[Turno | None, 
         for i in prev.items
         if i.seccion in HEREDABLES and not i.completado
     ]
-    return prev, items
+    return prev, sin_duplicados(items)
 
 
 def _aplicar_items(turno: Turno, items: list[ItemIn]) -> None:
     turno.items.clear()
-    ordenados = sorted(items, key=lambda i: ORDEN_SECCION.index(i.seccion))  # estable
+    ordenados = sorted(sin_duplicados(items), key=lambda i: ORDEN_SECCION.index(i.seccion))  # estable
     for n, it in enumerate(ordenados):
         turno.items.append(TurnoItem(orden=n, **it.model_dump()))
 
@@ -79,6 +123,7 @@ def listar(q: str | None = None, desde: date | None = None, hasta: date | None =
 @router.get("/nuevo", response_model=TurnoDraft)
 def nuevo_turno(fecha: date, tipo: TipoTurno, db: Session = Depends(get_db)):
     """Pantalla 'Iniciar nuevo turno': devuelve el borrador con lo heredado."""
+    validar_no_futuro(fecha, tipo)
     prev, items = items_heredados(db, fecha, tipo)
     return TurnoDraft(
         fecha=fecha, tipo=tipo, items=items,
@@ -88,24 +133,40 @@ def nuevo_turno(fecha: date, tipo: TipoTurno, db: Session = Depends(get_db)):
 
 @router.post("", response_model=TurnoOut, status_code=201)
 def crear(data: TurnoIn, db: Session = Depends(get_db)):
+    validar_no_futuro(data.fecha, data.tipo)
     if _existe(db, data.fecha, data.tipo):
         raise HTTPException(409, f"Ya existe el turno {data.fecha:%d/%m/%Y} {data.tipo}")
     turno = Turno(fecha=data.fecha, tipo=data.tipo, operador=data.operador)
     _aplicar_items(turno, data.items)
     db.add(turno)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # dos "Guardar turno" a la vez: el segundo choca con uq_turno_fecha_tipo
+        db.rollback()
+        raise HTTPException(409, f"Ya existe el turno {data.fecha:%d/%m/%Y} {data.tipo}")
     db.refresh(turno)
     return turno
 
 
 @router.put("/{turno_id}", response_model=TurnoOut)
 def reemplazar(turno_id: int, data: TurnoIn, db: Session = Depends(get_db)):
-    turno = db.get(Turno, turno_id)
+    # FOR UPDATE: dos guardados simultáneos del mismo turno (doble clic, dos PCs) se ejecutan uno tras
+    # otro. Sin el bloqueo, ambos borraban la misma lista vieja y cada uno insertaba la suya:
+    # el turno quedaba con todo el doble y el siguiente lo heredaba (5 → 10 → 20…).
+    turno = (
+        db.query(Turno).filter(Turno.id == turno_id)
+        .populate_existing().with_for_update().one_or_none()
+    )
     if not turno:
         raise HTTPException(404, "Turno no encontrado")
+    if (data.fecha, data.tipo) != (turno.fecha, turno.tipo):
+        validar_no_futuro(data.fecha, data.tipo)  # editar un turno ya registrado no se bloquea
     if _existe(db, data.fecha, data.tipo, excluir_id=turno_id):
         raise HTTPException(409, f"Ya existe el turno {data.fecha:%d/%m/%Y} {data.tipo}")
     turno.fecha, turno.tipo, turno.operador = data.fecha, data.tipo, data.operador
+    # Borra en la BD TODOS los ítems actuales del turno (no solo los que esta petición tenía en memoria).
+    db.query(TurnoItem).filter(TurnoItem.turno_id == turno_id).delete(synchronize_session=False)
+    db.expire(turno, ["items"])
     _aplicar_items(turno, data.items)
     db.commit()
     db.refresh(turno)

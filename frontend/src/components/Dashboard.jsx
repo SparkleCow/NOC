@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { NotebookPen, Pencil } from 'lucide-react'
 import api, { errMsg } from '../api'
 import { TURNO_ICON } from './ui'
-import { fmtFecha, tipoActual, todayISO } from './turnoUtils'
+import { fmtFecha, slotEn } from './turnoUtils'
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -23,9 +23,9 @@ const fechaCorta = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}
 /** Cabecera: hora, fecha y estado del turno en curso. Es lo primero que necesita ver quien recibe el turno. */
 function TurnoActual({ ultimo }) {
   const ahora = useAhora()
-  const tipo = tipoActual()
+  const { fecha, tipo } = slotEn(ahora) // la Noche después de medianoche sigue siendo la del día anterior
   const Icon = TURNO_ICON[tipo]
-  const registrado = ultimo && ultimo.fecha === todayISO() && ultimo.tipo === tipo
+  const registrado = ultimo && ultimo.fecha === fecha && ultimo.tipo === tipo
 
   return (
     <header className="card relative overflow-hidden px-6 py-7 sm:px-8">
