@@ -10,6 +10,7 @@ import Vault from './components/Vault.jsx'
 import WikiNOC from './components/WikiNOC.jsx'
 import Parafiscales from './components/Parafiscales.jsx'
 import CasosSeguimiento from './components/CasosSeguimiento.jsx'
+import Dragas from './components/Dragas.jsx'
 
 export default function App() {
   // undefined = comprobando sesión · null = sin sesión · objeto = operador autenticado
@@ -43,8 +44,8 @@ export default function App() {
             <Route path="/wiki" element={<WikiNOC />} />
             <Route path="/parafiscales" element={<Parafiscales />} />
             <Route path="/casos" element={<CasosSeguimiento />} />
-            <Route path="/dragas" element={<Parafiscales />} />
-            <Route path="*"element={<Dashboard />} />
+            <Route path="/dragas" element={<Dragas />} />
+            <Route path="*" element={<Dashboard />} />
           </Routes>
         </div>
       </main>

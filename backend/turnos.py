@@ -14,7 +14,7 @@ from schemas import ItemIn, ItemOut, ItemToggle, TipoTurno, TurnoDraft, TurnoIn,
 router = APIRouter(prefix="/api/v1/turnos", tags=["Bitácora / Turnos"])
 
 ORDEN_TURNO = {"Mañana": 0, "Tarde": 1, "Noche": 2}
-HEREDABLES = ("pendiente", "seguimiento", "visita", "observacion")
+HEREDABLES = ("pendiente", "seguimiento", "sesion", "visita", "observacion")
 ORDEN_SECCION = ["novedad", *HEREDABLES]
 
 
@@ -75,7 +75,7 @@ def turno_previo(db: Session, fecha: date, tipo: str) -> Turno | None:
 
 
 def items_heredados(db: Session, fecha: date, tipo: str) -> tuple[Turno | None, list[ItemIn]]:
-    """Pendientes, seguimientos, visitas y observaciones activos del turno anterior.
+    """Pendientes, seguimientos, sesiones, visitas y observaciones activos del turno anterior.
     Las novedades NO se heredan y lo marcado como completado tampoco."""
     prev = turno_previo(db, fecha, tipo)
     if not prev:
@@ -159,11 +159,15 @@ def reemplazar(turno_id: int, data: TurnoIn, db: Session = Depends(get_db)):
     )
     if not turno:
         raise HTTPException(404, "Turno no encontrado")
+    if data.version is not None and data.version != turno.version:
+        raise HTTPException(412, "Otro operador guardó este turno mientras lo editabas. "
+                                 "Recárgalo para ver sus cambios o sobrescribe con los tuyos.")
     if (data.fecha, data.tipo) != (turno.fecha, turno.tipo):
         validar_no_futuro(data.fecha, data.tipo)  # editar un turno ya registrado no se bloquea
     if _existe(db, data.fecha, data.tipo, excluir_id=turno_id):
         raise HTTPException(409, f"Ya existe el turno {data.fecha:%d/%m/%Y} {data.tipo}")
     turno.fecha, turno.tipo, turno.operador = data.fecha, data.tipo, data.operador
+    turno.version += 1
     # Borra en la BD TODOS los ítems actuales del turno (no solo los que esta petición tenía en memoria).
     db.query(TurnoItem).filter(TurnoItem.turno_id == turno_id).delete(synchronize_session=False)
     db.expire(turno, ["items"])
@@ -179,6 +183,7 @@ def marcar_item(turno_id: int, item_id: int, data: ItemToggle, db: Session = Dep
     if not item or item.turno_id != turno_id:
         raise HTTPException(404, "Ítem no encontrado")
     item.completado = data.completado
+    item.turno.version += 1  # un editor abierto con la versión vieja ya no la pisa
     db.commit()
     db.refresh(item)
     return item

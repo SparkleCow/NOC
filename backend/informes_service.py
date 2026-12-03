@@ -42,7 +42,7 @@ PLANTILLAS = {
     },
 }
 
-SECCIONES_SEGUIMIENTO = [("pendiente", "Pendientes"), ("seguimiento", "Seguimientos"), ("visita", "Visitas pendientes")]
+SECCIONES_SEGUIMIENTO = [("pendiente", "Pendientes"), ("seguimiento", "Seguimientos"), ("sesion", "Sesiones"), ("visita", "Visitas pendientes")]
 
 
 def construir_contenido(db: Session, empresa: str, tipo: str, desde: date, hasta: date, resumen: str, params: dict) -> dict:

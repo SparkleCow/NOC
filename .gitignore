@@ -34,3 +34,9 @@ desktop.ini
 
 # ---------- Claude Code (config local) ----------
 .claude/settings.local.json
+
+# ---------- Despliegue (paquete con secretos, imagenes y backups) ----------
+despliegue/paquete/
+despliegue/actualizacion/
+*.tar
+*.dump

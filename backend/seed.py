@@ -282,13 +282,13 @@ end""",
     # ---------- Casos de soporte ----------
     if db.query(SupportCase).count() == 0:
         db.add_all([
-            SupportCase(vendor="Starlink", case_number="TK-88219", client="Coorserpark", status="Pendiente Información", priority="Alta",
+            SupportCase(vendor="Starlink", case_number="TK-88219", client="Coorserpark", numero=1, status="En progreso", priority="Alta",
                         title="Intermitencia en enlace satelital", assigned_to="Jaider",
                         notes="Se envió log de consola y capturas de pérdida de paquetes. Esperando respuesta de Starlink."),
-            SupportCase(vendor="HPE", case_number="CAS-12345-X89", client="Planta", status="En Diagnóstico", priority="Media",
+            SupportCase(vendor="HPE", case_number="CAS-12345-X89", client="Planta", numero=2, status="En progreso", priority="Media",
                         title="Solicitud de reemplazo RMA por falla en fuente de poder", assigned_to="Carlos Rojas",
                         notes="HPE validó el diagnóstico. Esperando reemplazo RMA."),
-            SupportCase(vendor="Meraki", case_number="MRK-4471290", client="Texmoda", status="Cerrado", priority="Baja",
+            SupportCase(vendor="Meraki", case_number="MRK-4471290", client="Texmoda", numero=3, status="Cerrado", priority="Baja",
                         title="Desconexión de APs en dashboard", assigned_to="Jaider",
                         notes="Causa: licencia vencida. Renovada y APs en línea; caso cerrado."),
         ])

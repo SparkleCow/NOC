@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session
 import auth
 import cases_router
 import dashboard
+import dragas
 import imagenes
 import informes
+import migraciones
 import parafiscales_router
 import turnos
 import wiki
@@ -27,6 +29,7 @@ from schemas import (
 )
 
 Base.metadata.create_all(bind=engine)
+migraciones.aplicar(engine)  # columnas nuevas en tablas que ya existían (idempotente)
 
 _docs = settings.docs_enabled
 app = FastAPI(title="Panamproject NOC · Vault", version="1.0.0",
@@ -131,10 +134,29 @@ app.include_router(auth.router)  # login/logout/me: único router público (adem
 app.include_router(router)  # Vault (ya trae require_user)
 _protegido = [Depends(auth.require_user)]
 for _r in (turnos.router, informes.router, imagenes.router, dashboard.router, wiki.router,
-           parafiscales_router.router, cases_router.router):
+           parafiscales_router.router, cases_router.router, dragas.router):
     app.include_router(_r, dependencies=_protegido)
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+# Frontend compilado (solo en Docker, con NOC_STATIC_DIR). Va al final: las rutas de la API tienen prioridad.
+if settings.static_dir and (settings.static_dir / "index.html").is_file():
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    _static = settings.static_dir.resolve()
+    app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")  # JS/CSS con hash en el nombre
+
+    @app.get("/{ruta:path}", include_in_schema=False)
+    def frontend(ruta: str):
+        if ruta.startswith("api/"):
+            raise HTTPException(404, "Ruta no encontrada")
+        archivo = (_static / ruta).resolve()
+        if ruta and archivo.is_file() and _static in archivo.parents:  # logo.png, informes/…
+            return FileResponse(archivo)
+        # Cualquier otra ruta (/bitacora, /dragas…) es de React Router: se entrega index.html
+        return FileResponse(_static / "index.html", headers={"Cache-Control": "no-cache"})

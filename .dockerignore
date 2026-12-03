@@ -1,0 +1,25 @@
+# Nada de secretos ni datos personales dentro de la imagen
+backend/.env
+**/.env
+**/.env.*
+backend/data/
+backend/uploads/
+*.key
+*.pem
+
+# Dependencias y compilados locales (se rehacen dentro de la imagen)
+**/node_modules/
+frontend/dist/
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+
+# Repo, editor y despliegue
+.git/
+.claude/
+.vscode/
+.idea/
+despliegue/
+*.tar
+*.dump
+*.log

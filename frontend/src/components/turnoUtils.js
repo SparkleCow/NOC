@@ -6,6 +6,7 @@ export const SECCIONES = [
   { key: 'novedad', title: 'Novedades del turno', hint: 'Qué ocurrió en este turno', check: false, wa: 'NOVEDADES DEL TURNO' },
   { key: 'pendiente', title: 'Pendientes', hint: 'Se heredan al siguiente turno hasta que se completen', check: true, wa: 'PENDIENTES' },
   { key: 'seguimiento', title: 'Seguimientos', hint: 'Tickets / enlaces en seguimiento', check: true, wa: 'SEGUIMIENTOS' },
+  { key: 'sesion', title: 'Sesiones', hint: 'Reuniones por Teams, Google Meet, Zoom… (tema, fecha y hora, enlace). Se heredan hasta marcarlas como hechas', check: true, wa: 'SESIONES' },
   { key: 'visita', title: 'Visitas pendientes', hint: 'Visitas técnicas por realizar', check: true, wa: 'VISITAS PENDIENTES' },
   { key: 'observacion', title: 'Observaciones', hint: 'Puntos fijos y recordatorios (ej. copiar a Kelwin / Javier / Miguel)', check: false, wa: 'OBSERVACIONES' },
 ]

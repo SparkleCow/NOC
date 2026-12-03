@@ -1,0 +1,44 @@
+# Consola NOC en producción: PostgreSQL + app (API y frontend en un solo contenedor).
+# Se usa desde la carpeta del paquete, junto a .env, data/, uploads/ y backup/.
+#   docker compose up -d        -> enciende
+#   docker compose down         -> apaga (los datos se conservan)
+#   NUNCA "docker compose down -v": la -v borra el volumen de la base de datos.
+name: noc-consola   # distinto al de desarrollo (noc) para que nunca se crucen
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: noc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: noc_vault
+      TZ: America/Bogota
+    volumes:
+      - noc_pgdata:/var/lib/postgresql/data   # base de datos (volumen de Docker, sobrevive a reinicios y actualizaciones)
+      - ./backup:/backup                      # respaldos .dump para restaurar o sacar copias
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noc -d noc_vault"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    # Sin "ports": PostgreSQL solo es accesible desde la app, no desde la red
+
+  app:
+    image: noc-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Tiene prioridad sobre cualquier NOC_DATABASE_URL que venga en .env
+      NOC_DATABASE_URL: postgresql+psycopg://noc:${POSTGRES_PASSWORD}@db:5432/noc_vault
+    ports:
+      - "${NOC_PUERTO:-8000}:8000"
+    volumes:
+      - ./data:/app/data         # fernet.key (descifra el Vault) y session.key
+      - ./uploads:/app/uploads   # PDFs de parafiscales
+
+volumes:
+  noc_pgdata:

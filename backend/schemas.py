@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,7 +45,7 @@ class RevealResponse(BaseModel):
 
 # ---------- Bitácora por turnos ----------
 TipoTurno = Literal["Mañana", "Tarde", "Noche"]
-Seccion = Literal["novedad", "pendiente", "seguimiento", "visita", "observacion"]
+Seccion = Literal["novedad", "pendiente", "seguimiento", "sesion", "visita", "observacion"]
 
 
 class ItemIn(BaseModel):
@@ -70,6 +70,7 @@ class TurnoIn(BaseModel):
     tipo: TipoTurno
     operador: str = ""
     items: list[ItemIn] = []
+    version: int | None = None  # versión que tenía el editor; None = guardar sin comprobar (sobrescribir)
 
 
 class TurnoOut(BaseModel):
@@ -78,6 +79,7 @@ class TurnoOut(BaseModel):
     fecha: date
     tipo: TipoTurno
     operador: str
+    version: int = 0
     items: list[ItemOut]
 
 
@@ -129,14 +131,28 @@ class InformeOut(BaseModel):
 
 # ---------- Casos de soporte ----------
 
-CaseVendor = Literal["HPE", "Starlink", "Meraki", "Otro"]
-CaseStatus = Literal["Abierto", "Pendiente Información", "En Diagnóstico", "Resuelto", "Cerrado"]
+# Proveedor: texto validado contra la tabla case_vendors (se crean desde la UI, no por código)
+CaseVendor = Annotated[str, Field(min_length=1, max_length=60)]
+# Flujo: Abierto -> En progreso -> Revisado (solución aplicada, falta confirmar) -> Cerrado
+CaseStatus = Literal["Abierto", "En progreso", "Revisado", "Cerrado"]
 CasePriority = Literal["Alta", "Media", "Baja"]
+
+
+class ProveedorCreate(BaseModel):
+    nombre: str = Field(min_length=1, max_length=60)
+
+
+class ProveedorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nombre: str
+    casos: int = 0  # cuántos casos lo usan (si > 0 no se puede borrar)
 
 
 class CaseBase(BaseModel):
     vendor: CaseVendor
-    case_number: str = Field(min_length=1, max_length=80)
+    case_number: str = Field(default="", max_length=80)  # ID del caso en el fabricante (opcional)
     title: str = Field(min_length=1, max_length=300)
     client: str = Field(min_length=1, max_length=120)
     status: CaseStatus = "Abierto"
@@ -151,7 +167,7 @@ class CaseCreate(CaseBase):
 
 class CaseUpdate(BaseModel):
     vendor: CaseVendor | None = None
-    case_number: str | None = Field(default=None, min_length=1, max_length=80)
+    case_number: str | None = Field(default=None, max_length=80)  # "" lo borra
     title: str | None = Field(default=None, min_length=1, max_length=300)
     client: str | None = Field(default=None, min_length=1, max_length=120)
     status: CaseStatus | None = None
@@ -164,5 +180,30 @@ class CaseOut(CaseBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    numero: int  # nº de caso visible y consecutivo (1, 2, 3…)
     created_at: datetime
+    updated_at: datetime
+
+
+# ---------- Consumo de dragas (Starlink) ----------
+
+
+class DragaBase(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    capacidad_gb: float = Field(default=0, ge=0, le=1_000_000)  # asignada
+    consumo_gb: float = Field(default=0, ge=0, le=1_000_000)  # consumida
+    ip: str = Field(default="", max_length=64)
+
+
+class DragaUpdate(BaseModel):
+    nombre: str | None = Field(default=None, min_length=1, max_length=80)
+    capacidad_gb: float | None = Field(default=None, ge=0, le=1_000_000)
+    consumo_gb: float | None = Field(default=None, ge=0, le=1_000_000)
+    ip: str | None = Field(default=None, max_length=64)
+
+
+class DragaOut(DragaBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     updated_at: datetime

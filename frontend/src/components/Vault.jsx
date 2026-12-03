@@ -3,7 +3,6 @@ import { Eye, KeyRound, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import api, { errMsg } from '../api'
 import RevealModal from './RevealModal'
 
-const TENANTS = ['Todos', 'Belcorp Colombia', 'Belcorp Perú', 'Belcorp USA', 'Mineros', 'Colpatria', 'Panamproject', 'Coomeva', 'ClearPass']
 const MASK ='••••••••'
 const EMPTY = { empresa: '', servicio: '', usuario: '', password: '', notas: '' }
 
@@ -11,7 +10,6 @@ export default function Vault() {
   const [items, setItems] = useState([])
   const [empresas, setEmpresas] = useState([])
   const [q, setQ] = useState('')
-  const [tenant, setTenant] = useState('Todos')
   const [form, setForm] = useState(null)
   const [revealing, setRevealing] = useState(null)
   const [error, setError] = useState('')
@@ -20,12 +18,11 @@ export default function Vault() {
   const load = useCallback(() => {
     const params = {}
     if (q) params.q = q
-    if (tenant !== 'Todos') params.empresa = tenant
     api.get('/vault', { params })
       .then((r) => { setItems(r.data); setError('') })
       .catch((e) => setError(errMsg(e)))
     api.get('/vault/empresas').then((r) => setEmpresas(r.data)).catch(() => {})
-  }, [q, tenant])
+  }, [q])
 
   // búsqueda en tiempo real (debounce 250 ms)
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
@@ -57,16 +54,9 @@ export default function Vault() {
         <button className="btn" onClick={() => { setForm({ ...EMPTY }); setFormError('') }}><Plus size={16} /> Nueva credencial</button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Cliente / Tenant">
-        {TENANTS.map((t) => (
-          <button key={t} role="tab" aria-selected={tenant === t} onClick={() => setTenant(t)}
-            className={`pill ${tenant === t ? 'pill-on' : ''}`}>{t}</button>
-        ))}
-      </div>
-
       <div className="relative max-w-lg">
         <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
-        <input className="input pl-9" placeholder="Buscar por servicio, usuario, IP o notas…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input pl-9" placeholder="Buscar por empresa, servicio, usuario, IP o notas…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {error && <p className="alert-error">{error}</p>}

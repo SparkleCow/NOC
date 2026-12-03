@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -55,6 +55,9 @@ class Turno(Base):
     fecha: Mapped[date] = mapped_column(Date, index=True)
     tipo: Mapped[str] = mapped_column(String(10))  # Mañana | Tarde | Noche
     operador: Mapped[str] = mapped_column(String(120), default="")
+    # +1 en cada guardado: el editor manda la versión que cargó y si otro PC guardó antes recibe 412
+    # (con autoguardado, sin esto dos PCs se pisarían el turno en silencio).
+    version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -64,7 +67,7 @@ class Turno(Base):
 
 
 class TurnoItem(Base):
-    """Línea de un turno. seccion: novedad | pendiente | seguimiento | visita | observacion."""
+    """Línea de un turno. seccion: novedad | pendiente | seguimiento | sesion | visita | observacion."""
 
     __tablename__ = "turno_items"
 
@@ -158,19 +161,47 @@ class Parafiscal(Base):
     tecnico: Mapped[Tecnico] = relationship(back_populates="planillas")
 
 
+class ProveedorCaso(Base):
+    """Fabricante / proveedor / cliente con el que se abren casos (HPE, Starlink…). Se gestionan desde la UI."""
+
+    __tablename__ = "case_vendors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(60), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class SupportCase(Base):
     """Caso / ticket abierto con soporte de un fabricante o proveedor (HPE, Starlink, Meraki…)."""
 
     __tablename__ = "support_cases"
 
+    # id = clave interna de PostgreSQL: su secuencia salta (borrados, guardados fallidos). NO se muestra.
     id: Mapped[int] = mapped_column(primary_key=True)
-    vendor: Mapped[str] = mapped_column(String(20), index=True)  # HPE | Starlink | Meraki | Otro
-    case_number: Mapped[str] = mapped_column(String(80), index=True)
+    # Nº de caso visible: consecutivo 1, 2, 3… asignado al crear (cases_router.siguiente_numero).
+    numero: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    vendor: Mapped[str] = mapped_column(String(60), index=True)  # nombre de un ProveedorCaso
+    # ID del caso en el fabricante / proveedor (ej. caso HPE 5406639517). Opcional ("" si no tiene).
+    case_number: Mapped[str] = mapped_column(String(80), index=True, default="")
     title: Mapped[str] = mapped_column(String(300))
     client: Mapped[str] = mapped_column(String(120), index=True)
     status: Mapped[str] = mapped_column(String(30), index=True, default="Abierto")
     priority: Mapped[str] = mapped_column(String(10), default="Media")
     notes: Mapped[str] = mapped_column(Text, default="")
     assigned_to: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class Draga(Base):
+    """Draga con enlace Starlink: tabla simple tipo Excel que el NOC edita directamente."""
+
+    __tablename__ = "dragas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(80), unique=True)
+    capacidad_gb: Mapped[float] = mapped_column(Float, default=0)  # capacidad asignada (GB del plan)
+    consumo_gb: Mapped[float] = mapped_column(Float, default=0)  # capacidad consumida (GB)
+    ip: Mapped[str] = mapped_column(String(64), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

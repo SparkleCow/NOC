@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     session_hours: int = 12  # duración de la sesión de login
     docs_enabled: bool = True  # /docs y /openapi.json; poner false en producción
     data_dir: Path = BASE_DIR / "data"
+    # Carpeta con el frontend compilado (npm run build). En Docker vale /app/static y la app entera
+    # sale por un solo puerto; en desarrollo queda vacía y el frontend lo sirve Vite.
+    static_dir: Path | None = None
 
 
 settings = Settings()

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Check, ChevronDown, ClipboardCopy, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import api, { errMsg } from '../api'
@@ -16,9 +16,19 @@ export default function Bitacora() {
   const [error, setError] = useState('')
   const [copiado, setCopiado] = useState(null)
 
+  const ultimaBusqueda = useRef('')
   const cargar = useCallback(() => {
-    api.get('/turnos', { params: q.trim() ? { q: q.trim() } : {} })
-      .then((r) => { setTurnos(r.data); setError('') })
+    const busca = q.trim()
+    api.get('/turnos', { params: busca ? { q: busca } : {} })
+      .then((r) => {
+        setTurnos(r.data); setError('')
+        // Solo al cambiar la búsqueda: abre los resultados (o los cierra al limpiarla).
+        // Recargas posteriores (marcar un ítem, guardar) respetan lo que el operador minimizó.
+        if (busca !== ultimaBusqueda.current) {
+          ultimaBusqueda.current = busca
+          setAbiertos(new Set(busca ? r.data.map((t) => t.id) : []))
+        }
+      })
       .catch((e) => setError(errMsg(e)))
   }, [q])
 
@@ -30,7 +40,7 @@ export default function Bitacora() {
   }
 
   const toggleAbierto = (id) => setAbiertos((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
-  const estaAbierto = (id) => (q.trim() ? true : abiertos.has(id)) // con búsqueda se expanden los resultados
+  const estaAbierto = (id) => abiertos.has(id)
 
   const marcar = async (t, item, completado) => { await api.patch(`/turnos/${t.id}/items/${item.id}`, { completado }); cargar() }
   const borrar = async (t) => {
@@ -44,7 +54,7 @@ export default function Bitacora() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-50"><NotebookPen className="text-brand-400" size={22} /> Bitácora de turnos</h1>
-          <p className="text-sm text-slate-400">Entrega de turno · los pendientes, seguimientos, visitas y observaciones se heredan solos</p>
+          <p className="text-sm text-slate-400">Entrega de turno · los pendientes, seguimientos, sesiones, visitas y observaciones se heredan solos</p>
         </div>
         <button className="btn" onClick={() => setEditor({})}><Plus size={16} /> Iniciar nuevo turno</button>
       </div>

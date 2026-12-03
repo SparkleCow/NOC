@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import PasswordModal from './PasswordModal.jsx'
-import { BookOpen, FileCheck2, FileText, KeyRound, LayoutDashboard, LockKeyhole, LogOut, LucideFileCheck2, NotebookPen, TicketCheck } from 'lucide-react'
+import { BookOpen, FileCheck2, FileText, KeyRound, LayoutDashboard, LockKeyhole, LogOut, NotebookPen, Ship, TicketCheck } from 'lucide-react'
 
 const GROUPS = [
   { title: 'Operación', links: [
@@ -13,7 +13,7 @@ const GROUPS = [
     { to: '/informes', label: 'Informes', icon: FileText },
     { to: '/wiki', label: 'Wiki', icon: BookOpen },
     { to: '/parafiscales', label: 'Parafiscales', icon: FileCheck2 },
-    { to: '/dragas', label: 'Consumo de dragas', icon: LucideFileCheck2 },
+    { to: '/dragas', label: 'Consumo de dragas', icon: Ship },
   ] },
   { title: 'Seguridad', links: [
     { to: '/vault', label: 'Vault', icon: KeyRound },
